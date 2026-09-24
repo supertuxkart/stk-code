@@ -28,11 +28,16 @@ For similar reasons, and because some features are vastly more complex than othe
 * Reduce the default bomb duration from 30s to 20s, by Alayan
 * Allow the bomb to be transferred to any other kart (removing the previous owner exception), but only after a minimum time has elapsed (corresponding to the bomb's growing in size after being attached), by Alayan
 * Make the anchor's initial speed loss less significant and its ongoing effect on acceleration more significant (higher weight and duration), by Alayan
+* Ensure karts don't rescue on top of each other, by Alayan
+* Ensure rescue only position karts on driveable ground, and not too close to an edge, by Alayan
 
 #### Physics
 * Make the restitution curves (used when a kart rebounds on something) smoother and reduce the strength of rebounds at high-speeds, by Alayan
 * Uniformize jumping characteristics of karts (previously, heavier karts would have a much easier time taking off), by Alayan
-* Push karts upright much quicker when only some wheels touch the ground, by Alayan
+* Push karts upright much quicker when only some wheels touch the ground, by Alayan:
+  - Detect whether applying a stabilizing force aligning with gravity would help the flying wheels to touch the ground,
+  - Apply roll correction when the kart is on its left or right side,
+  - Also apply pitch correction when both front wheels or back wheels are flying and the kart is not beginning a jump.
 * Great improvements to the kart-on-kart collision logic, by Alayan:
   - Prevent two colliding karts from locking into each other
   - Make it easier to push another kart and make kart weight more meaningful
@@ -116,14 +121,18 @@ For similar reasons, and because some features are vastly more complex than othe
   - Apply a relative decrease to the strength of all speed boosts
   - Reduce the nitro consumption rate
   - Increase the time required to accumulate the higher level drift boosts
-* In lower difficulty
+  - Make the turn ratio for a given speed slightly worse to keep this aspect of kart classes relevant
+* Make reverse top speed more stable, by Alayan
 
 #### Battle mode
 * Remove the minimum kart number and minimum arena size for spare tire karts, by Alayan
 * Completely rework the spare tire karts spawn logic and parameters in 3 Strikes Battle, making their spawn more reliable and common, by Alayan
+* Increasing the respawn time ratio for item boxes compared to the race time, for a final respawn time of 5s instead of 6s, by Alayan
 
 #### Soccer mode
 * Reset kart state after a goal (nitro and held powerup are preserved), by Ban1p7 and Alayan
+* Use different respawn times for item boxes and nitro compared to racing mode, keeping nitro similar to 1.x and increasing item box respawn time from 2s to 2.5s, by Alayan
+* Keep swatters active after a squash (previously, they would be removed like in battle mode), by Alayan
 
 
 ### General
@@ -139,7 +148,15 @@ For similar reasons, and because some features are vastly more complex than othe
 * Remove AbstractKart for cleaner code, by Fouks
 * Make checklines taller by default and make their height customizable by track-makers, by Alayan
 * Add kart explosion to the effects supported by scripting, by Alayan
+* Use Evolution-specific locations for the user config, screenshot, replays, cached textures, custom GPs, and addons folders, by Alayan
+* (WIP) Exclude GUI files from server builds, by Alayan and virophagesp
 * A lot of code clean-up, by Alayan
+
+#### Replays
+* Support new attachments, powerups, and purple drifts in replays, by Alayan
+* Replay speed control, by Schrowd:
+  - Allow to speed-up, slowdown, or pause the replay playback at will when it watch-only mode
+  - Ensure that kart animations and animations from the world obey the speed playback setting
 
 ### Graphics
 * Mix skid particles to warn that the next drifting level is almost ready, by Alayan
@@ -159,7 +176,16 @@ For similar reasons, and because some features are vastly more complex than othe
 * Allow clearing individual light nodes before the end of the race, by Alayan
 * Remove the animated character option, always enabling such animations, by Alayan
 * Allow library nodes to use conditional visibility (appearing based on scripting functions such as reverse status, difficulty, etc.), by Alayan
-* Other minor enhancements (better display of the bomb's clock handle...)
+* Improve the swatter visual aiming (always smooth changes without sudden jumps, no tracking of distant karts), by Alayan
+* Increase the point-lights limit from 32 to 128 and improve light selection when the limit is hit, by Alayan
+* Cull lights too far behind the camera plane to be casting light on the scene, by Alayan
+* Other minor enhancements (better display of the bomb's clock handle, reduced visual squashing factor...)
+
+#### Camera
+* Increase the default camera FoV from 80 to 90, by Alayan
+* Make it possible to speed up the free camera, by 211ruben
+* Improve the behavior of the free camera during pauses and movement in multiple axes, and allow it to be locked in position, by Alayan
+* Make splitscreen FoV depend on the main camera FoV setting, accounting for the relative aspect ratio, by Alayan
 
 ### User Interface
 * Update the kart skill displays, by Alayan:
@@ -184,6 +210,11 @@ For similar reasons, and because some features are vastly more complex than othe
 #### Karts
 * Support for the preliminary version 4 kart format, with backward compatibility to versions 2 and 3 preserved, by Alayan
 
+#### Other 3D Art
+* New bomb model, by Sven
+* New swatter model, by Sven
+* New hammer model for Nolok, by Sven
+* Electro-shield animated model, by Sven
 
 ## SuperTuxKart 1.5.1
 
