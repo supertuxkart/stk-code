@@ -16,6 +16,7 @@
 //  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "states_screens/dialogs/icon_path_input_dialog.hpp"
+#include "states_screens/dialogs/icon_path_info_dialog.hpp"
 
 #include "graphics/irr_driver.hpp"
 #include "guiengine/widgets/ribbon_widget.hpp"
@@ -185,6 +186,11 @@ GUIEngine::EventPropagation
             }
 
             ModalDialog::dismiss();
+            return GUIEngine::EVENT_BLOCK;
+        }
+        else if (selection == "info")
+        {
+            new IconPathInfoDialog(m_player_profile, m_parent_screen);
             return GUIEngine::EVENT_BLOCK;
         }
         else if (selection == "cancel")

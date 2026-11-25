@@ -120,6 +120,7 @@ GUIEngine::EventPropagation
         if (selection == "upload")
         {
             new IconPathInputDialog(m_player_profile, m_parent_screen);
+            return GUIEngine::EVENT_BLOCK;
         }
         else if (selection == "apply")
         {
