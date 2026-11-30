@@ -150,12 +150,18 @@ include $(CLEAR_VARS)
 LOCAL_MODULE       := angelscript
 LOCAL_PATH         := .
 LOCAL_CPP_FEATURES += rtti exceptions
-LOCAL_SRC_FILES    := $(wildcard ../lib/angelscript/source/*.S)   \
-                      $(wildcard ../lib/angelscript/source/*.cpp)
+LOCAL_SRC_FILES    := $(wildcard ../lib/angelscript/source/*.cpp)
+
+ifeq ($(TARGET_ARCH_ABI), arm64-v8a)
+LOCAL_SRC_FILES += $(wildcard ../lib/angelscript/source/as_callfunc_arm64_gcc.S)
+else ifeq ($(TARGET_ARCH_ABI), armeabi-v7a)
+LOCAL_SRC_FILES += $(wildcard ../lib/angelscript/source/as_callfunc_arm_gcc.S)
+else
+LOCAL_SRC_FILES += $(wildcard ../lib/angelscript/source/as_callfunc_$(TARGET_ARCH_ABI)_gcc.S)
+endif
+
 LOCAL_CFLAGS       := -I../lib/angelscript/source/
-#ifeq ($(TARGET_ARCH_ABI), armeabi-v7a)
-#LOCAL_ARM_NEON     := false
-#endif
+
 include $(BUILD_STATIC_LIBRARY)
 include $(CLEAR_VARS)
 
@@ -268,15 +274,16 @@ LOCAL_MODULE       := irrlicht
 LOCAL_PATH         := .
 LOCAL_CPP_FEATURES += rtti exceptions
 LOCAL_SRC_FILES    := $(wildcard ../lib/irrlicht/source/Irrlicht/*.cpp)
-LOCAL_CFLAGS       := -I../lib/irrlicht/source/Irrlicht/ \
-                      -I../lib/irrlicht/include/         \
-                      -I../src                           \
-                      -Ideps-$(TARGET_ARCH_ABI)/libjpeg/ \
-                      -Ideps-$(TARGET_ARCH_ABI)/libpng/  \
-                      -Ideps-$(TARGET_ARCH_ABI)/zlib/    \
-                      -I../lib/sdl2/include/             \
-                      -I../lib/graphics_engine/include   \
-                      -DMOBILE_STK                       \
+LOCAL_CFLAGS       := -I../lib/irrlicht/source/Irrlicht/    \
+                      -I../lib/irrlicht/include/            \
+                      -I../src                              \
+                      -Ideps-$(TARGET_ARCH_ABI)/libjpeg/    \
+                      -Ideps-$(TARGET_ARCH_ABI)/libjpeg/src \
+                      -Ideps-$(TARGET_ARCH_ABI)/libpng/     \
+                      -Ideps-$(TARGET_ARCH_ABI)/zlib/       \
+                      -I../lib/sdl2/include/                \
+                      -I../lib/graphics_engine/include      \
+                      -DMOBILE_STK                          \
                       -DANDROID_PACKAGE_CALLBACK_NAME=$(PACKAGE_CALLBACK_NAME)
 LOCAL_CPPFLAGS     := -std=gnu++0x
 LOCAL_STATIC_LIBRARIES := libjpeg png zlib

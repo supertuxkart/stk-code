@@ -699,6 +699,8 @@ void cmdLineHelp()
     "       --disable-light-shaft Disable light shafts (God rays).\n"
     "       --enable-dof       Enable depth of field.\n"
     "       --disable-dof      Disable depth of field.\n"
+    "       --enable-speed-streaks  Enable speed streaks.\n"
+    "       --disable-speed-streaks Disable speed streaks.\n"
     "       --enable-particles  Enable particles.\n"
     "       --disable-particles Disable particles.\n"
     "       --enable-animated-characters  Enable animated characters.\n"
@@ -996,6 +998,11 @@ int handleCmdLinePreliminary()
         UserConfigParams::m_dof = true;
     else if (CommandLine::has("--disable-dof"))
         UserConfigParams::m_dof = false;
+    // speed streaks
+    if (CommandLine::has("--enable-speed-streaks"))
+        UserConfigParams::m_speed_streaks = true;
+    else if (CommandLine::has("--disable-speed-streaks"))
+        UserConfigParams::m_speed_streaks = false;
     // particles effects
     if (CommandLine::has("--enable-particles"))
         UserConfigParams::m_particles_effects = 2;
@@ -2097,6 +2104,11 @@ void initRest()
 
     RaceManager::get()->setTrack(UserConfigParams::m_last_track);
 
+#if !defined(SERVER_ONLY) && defined(_IRR_COMPILE_WITH_SDL_DEVICE_)
+    // Disable text input mode to prevent IMEs from eating inputs (see #5829)
+    // In SDL2, text input mode is on by default (it's off by default in SDL3)
+    SDL_StopTextInput();
+#endif
 }   // initRest
 
 //=============================================================================
@@ -2141,7 +2153,8 @@ void askForInternetPermission()
     MessageDialog *dialog =
     new MessageDialog(_("SuperTuxKart may connect to a server "
         "to download add-ons and notify you of updates.") + L"\n\n"
-        + _("Please read our privacy policy at %s.", "https://supertuxkart.net/Privacy")
+        + _("Please read our privacy policy at %s.",
+            StringUtils::utf8ToWide(stk_config->m_privacy_url))
         + L"\n\n" + _("Would you like this feature to be enabled? (To change this setting "
         "at a later time, go to options, select tab "
         "'General', and edit \"Connect to the Internet\")."),
