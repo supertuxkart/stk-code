@@ -141,7 +141,7 @@ namespace os
 
 #include <stdio.h>
 #include <time.h>
-#include <sys/time.h>
+#include <chrono>
 
 #ifdef _IRR_ANDROID_PLATFORM_ 
 #include <android/log.h>
@@ -165,9 +165,9 @@ namespace os
 
 	u32 Timer::getRealTime()
 	{
-		timeval tv;
-		gettimeofday(&tv, 0);
-		return (u32)(tv.tv_sec * 1000) + (tv.tv_usec / 1000);
+		using namespace std::chrono;
+		auto now = steady_clock::now();
+		return (u32)duration_cast<milliseconds>(now.time_since_epoch()).count();
 	}
 } // end namespace os
 
