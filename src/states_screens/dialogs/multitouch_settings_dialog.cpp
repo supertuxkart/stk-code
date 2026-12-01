@@ -111,11 +111,7 @@ GUIEngine::EventPropagation MultitouchSettingsDialog::processEvent(
 
         const std::string& selected = control_type->getSelectionIDString(
             PLAYER_ID_GAME_MASTER);
-        if (selected == "steering_wheel")
-        {
-            getWidget<CheckBoxWidget>("auto_acceleration")->setActive(true);
-        }
-        else
+        if (selected != "steering_wheel") 
         {
             getWidget<CheckBoxWidget>("auto_acceleration")->setState(false);
             getWidget<CheckBoxWidget>("auto_acceleration")->setActive(false);
@@ -274,6 +270,7 @@ void MultitouchSettingsDialog::updateValues()
     {
         int id = control_type->findItemNamed("steering_wheel");
         control_type->setSelection(id, PLAYER_ID_GAME_MASTER);
+        getWidget<CheckBoxWidget>("auto_acceleration")->setState(UserConfigParams::m_multitouch_auto_acceleration);
     }
 }
 
