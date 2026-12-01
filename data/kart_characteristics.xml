@@ -118,7 +118,7 @@
                 the effects of e.g. terrain penalties.
           -->
         <engine power="1175" max-speed="28" generic-max-speed="28" brake-factor="36"
-                time-full-brake="0.35" max-speed-reverse-ratio="0.45" />
+                time-full-brake="0.40" max-speed-reverse-ratio="0.45" />
 
         <!-- Simulated gears
             switch-ratio: defines at what ratio of the maximum

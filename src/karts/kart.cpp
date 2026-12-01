@@ -3398,7 +3398,7 @@ void Kart::updateEnginePowerAndBrakes(int ticks)
             if (f >= m_kart_properties->getEngineTimeFullBrake())
                 f = 1.0f;
             else
-                f = f * (0.35f + 0.65f / m_kart_properties->getEngineTimeFullBrake());
+                f = 0.2f + 0.8f * (f / m_kart_properties->getEngineTimeFullBrake());
 
             float brake_factor = m_kart_properties->getEngineBrakeFactor() * f;
             // Setting 
