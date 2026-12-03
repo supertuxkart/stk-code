@@ -84,7 +84,9 @@ namespace GUIEngine
         /** A heart badge, to indicate e.g. a favorite track */
         HEART_BADGE    = 1024,
         /** A red dot badge, to indicate there's something new inside */
-        REDDOT_BADGE   = 2048
+        REDDOT_BADGE   = 2048,
+        /** A reverse/restart badge, to indicate this the race was played in reverse direction */
+        REVERSE_BADGE  = 4096
     };
 
 

@@ -2754,6 +2754,13 @@ void Skin::drawBadgeOn(const Widget* widget, const core::recti& rect)
                                                           "red_dot.png");
         doDrawBadge(texture, rect, max_icon_size, false);
     }
+    if (widget->m_badges & REVERSE_BADGE)
+    {
+        float max_icon_size = 0.43f;
+        video::ITexture* texture = irr_driver->getTexture(FileManager::GUI_ICON,
+                                                          "restart.png");
+        doDrawBadge(texture, rect, max_icon_size, false);
+    }
 }   // drawBadgeOn
 
 // -----------------------------------------------------------------------------
