@@ -2366,7 +2366,9 @@ int RaceResultGUI::displayChallengeInfo(int x, int y, bool increase_density)
 // ----------------------------------------------------------------------------
 void RaceResultGUI::displayScreenShots()
 {
-    const std::vector<std::string> tracks = RaceManager::get()->getGrandPrix().getTrackNames();
+    const std::vector<std::string> tracks  = RaceManager::get()->getGrandPrix().getTrackNames();
+    const std::vector<uint8_t>     reverse = RaceManager::get()->getGrandPrix().getReverse();
+
     int currentTrack = RaceManager::get()->getTrackNumber();
 
     int n_sshot = 1;
@@ -2387,10 +2389,16 @@ void RaceResultGUI::displayScreenShots()
         }
         else
             sshot->setImage(track->getScreenshotFile());
+
         if (i <= currentTrack)
-            sshot->setBadge(GUIEngine::OK_BADGE);
+            sshot->setBadge(GUIEngine::OK_BADGE); // Add completed race badge
         else
-            sshot->resetAllBadges();
+            sshot->unsetBadge(GUIEngine::OK_BADGE);
+
+        if (reverse[i])
+            sshot->setBadge(GUIEngine::REVERSE_BADGE); // Add reverse direction race badge 
+        else
+            sshot->unsetBadge(GUIEngine::REVERSE_BADGE);
 
         label->setText(StringUtils::toWString(i + 1), true);
 
