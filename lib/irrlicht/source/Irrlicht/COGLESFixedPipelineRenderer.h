@@ -19,7 +19,7 @@ namespace irr
 namespace video
 {
 
-//! Class for rendering fixed pipeline stuff with OpenGL ES 2.0
+//! Class for rendering fixed pipeline stuff with OpenGL ES
 class COGLESFixedPipelineRenderer : public COGLESMaterialRenderer
 {
 public:
