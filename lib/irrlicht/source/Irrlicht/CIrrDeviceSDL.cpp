@@ -686,7 +686,7 @@ void CIrrDeviceSDL::createDriver()
 		#endif
 		VideoDriver = video::createOGLESDriver(CreationParams, FileSystem, this, default_fb);
 		#else
-		os::Printer::log("No OpenGL ES 2.0 support compiled in.", ELL_ERROR);
+		os::Printer::log("No OpenGL ES support compiled in.", ELL_ERROR);
 		#endif
 		break;
 	}
