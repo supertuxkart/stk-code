@@ -180,8 +180,8 @@ define out. */
 #undef _IRR_COMPILE_WITH_OPENGL_
 #endif
 
-//! Define _IRR_COMPILE_WITH_OGLES_ to compile the Irrlicht engine with OpenGL-ES 2.x.
-/** If you do not wish the engine to be compiled with OpenGL-ES 2.x, comment
+//! Define _IRR_COMPILE_WITH_OGLES_ to compile the Irrlicht engine with OpenGL-ES.
+/** If you do not wish the engine to be compiled with OpenGL-ES, comment
  this define out.
  You should only use this define if you really need the OpenGL-ES driver, and
  it should be usually the only HW accelerated one. OpenGL is currently disabled
@@ -222,7 +222,7 @@ define out. */
 #endif
 #endif
 
-//! Define _IRR_OGLES_USE_EXTPOINTER_ if the OpenGL-ES 2.x driver should use extensions via function pointers.
+//! Define _IRR_OGLES_USE_EXTPOINTER_ if the OpenGL-ES driver should use extensions via function pointers.
 /** This should usually be enabled, but also depends on the specific
  architecture. You can simply uncomment the define and recompile.
  */
