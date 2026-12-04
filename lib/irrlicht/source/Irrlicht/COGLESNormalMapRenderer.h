@@ -19,7 +19,7 @@ namespace irr
 namespace video
 {
 
-//! Class for normal mapping in OpenGL ES 2.0
+//! Class for normal mapping in OpenGL ES
 class COGLESNormalMapRenderer : public COGLESMaterialRenderer
 {
 public:
