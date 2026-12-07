@@ -4,8 +4,8 @@
     <spreading angle="15"          />
     
     <velocity  x="0.0"
-               y="0.008"
-               z="-0.015"         />
+               y="0.0"
+               z="-0.001"         />
     
     <material  file="skid-particle2.png"  />
     
