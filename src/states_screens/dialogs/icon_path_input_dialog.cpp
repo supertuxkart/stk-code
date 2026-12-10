@@ -32,13 +32,12 @@
 using namespace GUIEngine;
 
 // ----------------------------------------------------------------------------
-IconPathInputDialog::IconPathInputDialog(PlayerProfile* pp, BaseUserScreen* user_screen)
+IconPathInputDialog::IconPathInputDialog(PlayerProfile* pp)
                      : ModalDialog(0.6f, 0.45f, MODAL_DIALOG_LOCATION_CENTER)
 {
     loadFromFile("icon_path_input_dialog.stkgui");
 
     m_player_profile = pp;
-    m_parent_screen = user_screen;
 
     m_icon_path = "";
 
@@ -182,15 +181,15 @@ GUIEngine::EventPropagation
             if (!m_icon_path.empty())
             {
                 m_player_profile->setIconFromPath(m_icon_path);
-                m_parent_screen->loadProfilesIcons();
             }
 
             ModalDialog::dismiss();
+            StateManager::get()->escapePressed();
             return GUIEngine::EVENT_BLOCK;
         }
         else if (selection == "info")
         {
-            new IconPathInfoDialog(m_player_profile, m_parent_screen);
+            new IconPathInfoDialog(m_player_profile);
             return GUIEngine::EVENT_BLOCK;
         }
         else if (selection == "cancel")

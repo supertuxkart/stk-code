@@ -26,13 +26,12 @@
 using namespace GUIEngine;
 
 // ----------------------------------------------------------------------------
-IconPathInfoDialog::IconPathInfoDialog(PlayerProfile* pp, BaseUserScreen* user_screen)
+IconPathInfoDialog::IconPathInfoDialog(PlayerProfile* pp)
                      : ModalDialog(0.7f, 0.6f, MODAL_DIALOG_LOCATION_CENTER)
 {
     loadFromFile("icon_path_info_dialog.stkgui");
 
     m_player_profile = pp;
-    m_parent_screen = user_screen;
 
     m_buttons_widget = getWidget<RibbonWidget>("buttons");
     assert(m_buttons_widget);
@@ -76,7 +75,7 @@ GUIEngine::EventPropagation
 
         if (selection == "return")
         {
-            new IconPathInputDialog(m_player_profile, m_parent_screen);
+            new IconPathInputDialog(m_player_profile);
             return GUIEngine::EVENT_BLOCK;
         }
         else if (selection == "cancel")

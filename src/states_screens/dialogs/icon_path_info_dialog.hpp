@@ -21,7 +21,6 @@
 
 #include "guiengine/modaldialog.hpp"
 #include "utils/cpp2011.hpp"
-#include "states_screens/options/user_screen.hpp"
 
 class PlayerProfile;
 namespace GUIEngine
@@ -41,9 +40,6 @@ private:
     /** The player profile being customized. */
     PlayerProfile* m_player_profile;
 
-    /** Parent screen to notify when icons are updated. */
-    BaseUserScreen* m_parent_screen;
-
     /** The action buttons bar (Return / Cancel). */
     GUIEngine::RibbonWidget* m_buttons_widget;
 
@@ -51,9 +47,8 @@ public:
     /**
      * \brief Constructor.
      * \param pp The player profile being modified.
-     * \param user_screen The parent user screen to refresh.
      */
-    IconPathInfoDialog(PlayerProfile* pp, BaseUserScreen* user_screen);
+    IconPathInfoDialog(PlayerProfile* pp);
 
     ~IconPathInfoDialog();
 

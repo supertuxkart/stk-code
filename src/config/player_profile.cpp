@@ -201,10 +201,10 @@ void PlayerProfile::setIconFromKart(const std::string& kart_ident)
 }   // setIconFromKart
 
 //------------------------------------------------------------------------------
-/** Creates an icon for a player if none exists so far. If a specific kart was
- *  chosen (via m_icon_kart_ident), that kart's icon is used; otherwise, it takes
- *  the unique player id modulo the number of karts to pick an icon from the karts.
- *  It then uses the unique number plus the extension of the original icon as the
+/** Creates an icon for a player if none exists so far. It takes the unique
+ *  player id modulo the number of karts to pick a default icon from the karts,
+ *  and delegates the file copying to setIconFromKart().
+ *  It uses the unique number plus the extension of the original icon as the
  *  file name (it's not possible to use the player name, since the name is in
  *  utf-16, but typically the file systems are not, resulting in incorrect file
  *  names). The icon is then copied to the user config directory, so that it

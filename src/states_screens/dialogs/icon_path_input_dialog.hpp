@@ -43,10 +43,7 @@ private:
     /** The player profile being customized. */
     PlayerProfile* m_player_profile;
 
-    /** Parent screen to notify when icons are updated. */
-    BaseUserScreen* m_parent_screen;
-
-    /** The action buttons bar (Cancel / Apply). */
+    /** The action buttons bar (Cancel / Info / Apply). */
     GUIEngine::RibbonWidget* m_buttons_widget;
 
     /** Button bar containing the "Validate" action button. */
@@ -68,10 +65,15 @@ private:
     std::string m_icon_path;
 
 public:
-    IconPathInputDialog(PlayerProfile* pp, BaseUserScreen* user_screen);
+    /**
+     * \brief Constructor.
+     * \param pp The player profile being modified.
+     */
+    IconPathInputDialog(PlayerProfile* pp);
 
     ~IconPathInputDialog();
 
+    /** \brief Disables the apply button, output textbox and preview widget before rendering. */
     virtual void beforeAddingWidgets() OVERRIDE;
 
     virtual void init() OVERRIDE;
@@ -85,6 +87,10 @@ public:
      */
     std::string validatePath();
 
+    /**
+     * \brief Handles button events (Validate, Info, Apply, Cancel).
+     * \param eventSource Source widget identifier.
+     */
     GUIEngine::EventPropagation processEvent(const std::string& eventSource) OVERRIDE;
 };
 

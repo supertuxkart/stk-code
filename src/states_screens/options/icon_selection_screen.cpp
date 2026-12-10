@@ -1,5 +1,5 @@
 //  SuperTuxKart - a fun racing game with go-kart
-//  Copyright (C) 2010-2015 Marianne Gagnon
+//  Copyright (C) 2018 SuperTuxKart-Team
 //
 //  This program is free software; you can redistribute it and/or
 //  modify it under the terms of the GNU General Public License
@@ -15,12 +15,13 @@
 //  along with this program; if not, write to the Free Software
 //  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-#include "states_screens/dialogs/icon_selection_dialog.hpp"
+#ifndef SERVER_ONLY // No GUI files in server builds
+
+#include "states_screens/options/icon_selection_screen.hpp"
 
 #include "config/player_manager.hpp"
+#include "guiengine/widget.hpp"
 #include "guiengine/widgets/dynamic_ribbon_widget.hpp"
-#include "guiengine/widgets/icon_button_widget.hpp"
-#include "guiengine/widgets/ribbon_widget.hpp"
 #include "karts/kart_properties.hpp"
 #include "karts/kart_properties_manager.hpp"
 #include "states_screens/dialogs/icon_path_input_dialog.hpp"
@@ -29,37 +30,30 @@
 using namespace GUIEngine;
 
 // ----------------------------------------------------------------------------
-IconSelectionDialog::IconSelectionDialog(PlayerProfile* pp, BaseUserScreen* user_screen)
-                     : ModalDialog(0.75f, 0.75f, MODAL_DIALOG_LOCATION_CENTER)
+IconSelectionScreen::IconSelectionScreen() : Screen("icon_selection.stkgui")
 {
-    loadFromFile("icon_selection_dialog.stkgui");
-    m_player_profile = pp;
-    m_parent_screen = user_screen;
+    m_player_profile = NULL;
+}   // IconSelectionScreen
+
+// ----------------------------------------------------------------------------
+IconSelectionScreen::~IconSelectionScreen()
+{}   // ~IconSelectionScreen
+
+// ----------------------------------------------------------------------------
+void IconSelectionScreen::loadedFromFile()
+{
 
     m_buttons_widget = getWidget<RibbonWidget>("buttons");
     assert(m_buttons_widget);
 
     m_kart_icons_widget = getWidget<DynamicRibbonWidget>("kart_icons");
-    assert(m_kart_icons);
+    assert(m_kart_icons_widget);
 
     m_kart_icons_widget->updateItemDisplay();
-}   // IconSelectionDialog
+}   // loadedFromFile
 
 // ----------------------------------------------------------------------------
-IconSelectionDialog::~IconSelectionDialog()
-{
-    PlayerManager::get()->save();
-}   // ~IconSelectionDialog
-
-// ----------------------------------------------------------------------------
-void IconSelectionDialog::init()
-{
-    ModalDialog::init();
-}
-
-
-// ----------------------------------------------------------------------------
-void IconSelectionDialog::beforeAddingWidgets()
+void IconSelectionScreen::beforeAddingWidget()
 {
 
     m_kart_icons_widget = getWidget<DynamicRibbonWidget>("kart_icons");
@@ -94,14 +88,32 @@ void IconSelectionDialog::beforeAddingWidgets()
     }
 #endif
 
-}   // beforeAddingWidgets
+}   // beforeAddingWidget
 
 // ----------------------------------------------------------------------------
-GUIEngine::EventPropagation
-            IconSelectionDialog::processEvent(const std::string& eventSource)
+void IconSelectionScreen::init()
 {
+    Screen::init();
+    m_kart_icons_widget->updateItemDisplay();
+}   // init
 
-    if (eventSource == "kart_icons")
+// ----------------------------------------------------------------------------
+void IconSelectionScreen::tearDown()
+{
+    m_selected_kart.clear();
+    Screen::tearDown();
+}   // tearDown
+
+// ----------------------------------------------------------------------------
+void IconSelectionScreen::eventCallback(Widget* widget, const std::string& name,
+                                        const int playerID)
+{
+    if (name == "back")
+    {
+        StateManager::get()->escapePressed();
+    }
+
+    if (name == "kart_icons")
     {
         m_selected_kart = m_kart_icons_widget->getSelectionIDString(PLAYER_ID_GAME_MASTER);
 
@@ -112,32 +124,29 @@ GUIEngine::EventPropagation
         }
     }
 
-    else if (eventSource == "buttons")
+    else if (name == "buttons")
     {
         const std::string& selection = m_buttons_widget->
                                     getSelectionIDString(PLAYER_ID_GAME_MASTER);
 
         if (selection == "upload")
         {
-            new IconPathInputDialog(m_player_profile, m_parent_screen);
-            return GUIEngine::EVENT_BLOCK;
+            new IconPathInputDialog(m_player_profile);
+            return;
         }
         else if (selection == "apply")
         {
             if (!m_selected_kart.empty())
             {
                 m_player_profile->setIconFromKart(m_selected_kart);
-                m_parent_screen->loadProfilesIcons();
             }
 
-            ModalDialog::dismiss();
-            return GUIEngine::EVENT_BLOCK;
-        }
-        else if (selection == "cancel")
-        {
-            ModalDialog::dismiss();
-            return GUIEngine::EVENT_BLOCK;
+            StateManager::get()->escapePressed();
+            return;
         }
     }
-    return GUIEngine::EVENT_LET;
-}   // processEvent
+    return;
+
+}   // eventCallback
+
+#endif // ifndef SERVER_ONLY
