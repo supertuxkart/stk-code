@@ -70,7 +70,8 @@ private:
 
     float m_size_increase_factor;
 
-    bool m_first_execution, m_randomize_initial_y, m_flips, m_pre_generating;
+    bool m_first_execution, m_randomize_initial_y, m_flips, m_pre_generating,
+         m_beginning_invisible;
 
     /** Previous frame particles emitter source matrix */
     core::matrix4 m_previous_frame_matrix;
@@ -142,6 +143,8 @@ public:
     unsigned getMaxCount() const                        { return m_max_count; }
     // ------------------------------------------------------------------------
     void setPreGenerating(bool val)                 { m_pre_generating = val; }
+    // ------------------------------------------------------------------------
+    void setBeginningInvisible(bool val)       { m_beginning_invisible = val; }
     // ------------------------------------------------------------------------
     static void updateFlips(unsigned maximum_particle_count);
     // ------------------------------------------------------------------------
