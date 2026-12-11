@@ -49,6 +49,7 @@ STKParticle::STKParticle(bool randomize_initial_y, ISceneNode* parent, s32 id,
     m_size_increase_factor = 0.0f;
     m_first_execution = true;
     m_pre_generating = true;
+    m_beginning_invisible = false;
     m_randomize_initial_y = randomize_initial_y;
     m_flips = false;
     m_max_count = 0;
@@ -256,6 +257,10 @@ void STKParticle::generate(std::vector<CPUParticle>* out)
             if (m_hm != NULL)
             {
                 stimulateHeightMap((float)i, active_count, NULL);
+            }
+            else if (m_beginning_invisible)
+            { // ages scrambled, nothing drawn
+                stimulateNormal((float)i, 0, NULL);
             }
             else
             {

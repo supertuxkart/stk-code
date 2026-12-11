@@ -35,6 +35,7 @@
 #include "physics/btKart.hpp"
 #include "utils/log.hpp"
 #include "race/race_manager.hpp"
+#include "graphics/stk_particle.hpp"
 
 #include <iostream>
 #include "IVideoDriver.h"
@@ -275,10 +276,16 @@ void KartGFX::setSkidLevel(const unsigned int level)
     if (GUIEngine::isNoGraphics())
         return;
 
-    if(m_all_emitters[KGFX_SKID1L])
+    if (m_all_emitters[KGFX_SKID1L])
+    {
         m_all_emitters[KGFX_SKID1L]->setParticleType(pk);
-    if(m_all_emitters[KGFX_SKID1R])
+        m_all_emitters[KGFX_SKID1L]->getNode()->setBeginningInvisible(true);
+    }
+    if (m_all_emitters[KGFX_SKID1R])
+    {
         m_all_emitters[KGFX_SKID1R]->setParticleType(pk);
+        m_all_emitters[KGFX_SKID1R]->getNode()->setBeginningInvisible(true);
+    }
     // Relative 0 means it will emitt the minimum rate, i.e. the rate
     // set to indicate that the bonus is now available.
     setCreationRateRelative(KartGFX::KGFX_SKIDL, 0.0f);
