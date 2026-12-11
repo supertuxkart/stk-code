@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<stkgui>
+    <div x="1%" y="1%" width="98%" height="98%" layout="vertical-row" >
+        <header align="center" height="8%" width="80%" text="Icon Selection" text_align="center"/>
+        <spacer height="1%" width="10"/>
+
+        <box proportion="1" width="98%" layout="vertical-row">
+
+            <spacer height="2%" width="10"/>
+
+            <ribbon_grid id="kart_icons"
+            square_items="true"
+            width="100%"
+            proportion="1"
+            align="center"
+            child_width="64"
+            child_height="64"
+            />
+
+            <spacer height="2%" width="10"/>
+
+            <div width="20%" align="center" layout="vertical-row" height="15%">
+               <buttonbar id="buttons" height="100%" width="100%" align="center">
+                    <icon-button id="upload" width="128" height="128" icon="gui/icons/blue_plus.png"
+                        I18N="In the icon chooser dialog" text="Upload" align="center"/>
+                    <icon-button id="apply" width="128" height="128" icon="gui/icons/green_check.png"
+                        I18N="In the icon chooser dialog" text="Apply" align="center"/>
+                </buttonbar>
+           </div>
+        </box>
+        <spacer width="20" height="15"/>
+    </div>
+
+    <icon-button id="back" x="1%" y="0" height="9%" icon="gui/icons/back.png"/>
+</stkgui>
