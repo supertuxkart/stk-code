@@ -477,7 +477,7 @@ public:
         loadProgram(OBJECT, GL_VERTEX_SHADER, "screenquad.vert",
                             GL_FRAGMENT_SHADER, "glow.frag");
         assignUniforms();
-        assignSamplerNames(0, "tex", ST_BILINEAR_FILTERED);
+        assignSamplerNames(0, "tex", ST_BILINEAR_CLAMPED_FILTERED);
         m_vao = createVAO();
     }   // GlowShader
     // ------------------------------------------------------------------------
