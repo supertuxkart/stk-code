@@ -30,10 +30,10 @@ namespace irr
 #if !defined(_IRR_COMPILE_WITH_SDL_DEVICE_)
 
 #if defined(_IRR_COMPILE_WITH_IOS_DEVICE_)
-#include <OpenGLES/ES2/gl.h>
-#include <OpenGLES/ES2/glext.h>
+#include <OpenGLES/ES3/gl.h>
+#include <OpenGLES/ES3/glext.h>
 #elif defined(_IRR_COMPILE_WITH_ANDROID_DEVICE_)
-#include <GLES2/gl2.h>
+#include <GLES3/gl3.h>
 #include "stk_android_native_app_glue.h"
 #endif
 
@@ -48,7 +48,6 @@ namespace irr
 #include "EDriverFeatures.h"
 #include "fast_atof.h"
 #include "COGLESExtensionHandler.h"
-#include "COGLESRenderer2D.h"
 
 class ContextManagerEGL;
 
@@ -58,10 +57,6 @@ namespace video
 {
 	class COGLESCallBridge;
 	class COGLESTexture;
-	class COGLESFixedPipelineRenderer;
-	class COGLESRenderer2D;
-	class COGLESNormalMapRenderer;
-	class COGLESParallaxMapRenderer;
 	class IContextManager;
 	class COGLESDriver : public CNullDriver, public IMaterialRendererServices, public COGLESExtensionHandler
 	{
@@ -400,10 +395,6 @@ namespace video
 
 		void cleanUp() {
 			deleteMaterialRenders();
-			if (MaterialRenderer2D) {
-				delete MaterialRenderer2D;
-				MaterialRenderer2D = NULL;
-			}
 			deleteAllTextures();
 		}
 
@@ -432,8 +423,6 @@ namespace video
 
 		//! sets the needed renderstates
 		void setRenderStates2DMode(bool alpha, bool texture, bool alphaChannel);
-
-		void createMaterialRenderers();
 
 		core::stringw Name;
 		core::matrix4 Matrices[ETS_COUNT];
@@ -487,8 +476,6 @@ namespace video
 
 		core::array<RequestedLight> RequestedLights;
 		SColorf AmbientLight;
-
-		COGLESRenderer2D* MaterialRenderer2D;
 		
 #if defined(_IRR_COMPILE_WITH_EGL_)
 		ContextManagerEGL* EglContext;

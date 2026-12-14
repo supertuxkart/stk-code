@@ -334,7 +334,7 @@ LOCAL_SRC_FILES    := $(wildcard ../lib/sdl2/src/*.c) \
                       $(wildcard ../lib/sdl2/src/video/yuv2rgb/*.c)
 LOCAL_CFLAGS       := -I../lib/sdl2/include/ -DGL_GLEXT_PROTOTYPES  \
                       -I../lib/libadrenotools/include
-LOCAL_LDLIBS       := -ldl -lGLESv1_CM -lGLESv2 -lOpenSLES -llog -landroid
+LOCAL_LDLIBS       := -ldl -lGLESv1_CM -lGLESv3 -lOpenSLES -llog -landroid
 LOCAL_STATIC_LIBRARIES := cpufeatures
 ifeq ($(TARGET_ARCH_ABI), arm64-v8a)
 LOCAL_STATIC_LIBRARIES += libadrenotools liblinkernsbypass
