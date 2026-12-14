@@ -131,11 +131,7 @@ source/Irrlicht/COctreeSceneNode.cpp
 source/Irrlicht/COctreeTriangleSelector.cpp
 source/Irrlicht/COGLESDriver.cpp
 source/Irrlicht/COGLESExtensionHandler.cpp
-source/Irrlicht/COGLESFixedPipelineRenderer.cpp
 source/Irrlicht/COGLESMaterialRenderer.cpp
-source/Irrlicht/COGLESNormalMapRenderer.cpp
-source/Irrlicht/COGLESParallaxMapRenderer.cpp
-source/Irrlicht/COGLESRenderer2D.cpp
 source/Irrlicht/COGLESTexture.cpp
 source/Irrlicht/COpenGLDriver.cpp
 source/Irrlicht/COpenGLExtensionHandler.cpp
@@ -273,11 +269,7 @@ source/Irrlicht/COctreeSceneNode.h
 source/Irrlicht/COctreeTriangleSelector.h
 source/Irrlicht/COGLESDriver.h
 source/Irrlicht/COGLESExtensionHandler.h
-source/Irrlicht/COGLESFixedPipelineRenderer.h
 source/Irrlicht/COGLESMaterialRenderer.h
-source/Irrlicht/COGLESNormalMapRenderer.h
-source/Irrlicht/COGLESParallaxMapRenderer.h
-source/Irrlicht/COGLESRenderer2D.h
 source/Irrlicht/COGLESTexture.h
 source/Irrlicht/COpenGLDriver.h
 source/Irrlicht/COpenGLExtensionHandler.h

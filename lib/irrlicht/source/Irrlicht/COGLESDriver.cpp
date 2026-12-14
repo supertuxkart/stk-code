@@ -13,10 +13,6 @@
 
 #include "COGLESTexture.h"
 #include "COGLESMaterialRenderer.h"
-#include "COGLESFixedPipelineRenderer.h"
-#include "COGLESNormalMapRenderer.h"
-#include "COGLESParallaxMapRenderer.h"
-#include "COGLESRenderer2D.h"
 #include "CContextEGL.h"
 #include "CImage.h"
 #include "os.h"
@@ -203,14 +199,10 @@ namespace video
 		setAmbientLight(SColorf(0.0f, 0.0f, 0.0f, 0.0f));
 		glClearDepthf(1.0f);
 
-		//TODO : OpenGL ES 2.0 Port : GL_PERSPECTIVE_CORRECTION_HINT
-		//glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_FASTEST);
+		glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_FASTEST);
 		glHint(GL_GENERATE_MIPMAP_HINT, GL_FASTEST);
 		glDepthFunc(GL_LEQUAL);
 		glFrontFace(GL_CW);
-
-		// create material renderers
-		createMaterialRenderers();
 
 		// set the renderstates
 		setRenderStates3DMode();
@@ -229,230 +221,6 @@ namespace video
 
 		return true;
 	}
-
-
-	void COGLESDriver::createMaterialRenderers()
-	{
-		// Load shaders from files (in future shaders will be merged with source code).
-
-		// Fixed pipeline.
-
-		core::stringc shaders_path = IRR_OGLES_SHADER_PATH;
-		if (Params.ShadersPath.size() > 0)
-			shaders_path = Params.ShadersPath;
-
-		core::stringc FPVSPath = shaders_path;
-		FPVSPath += "COGLESFixedPipeline.vert";
-
-		core::stringc FPFSPath = shaders_path;
-		FPFSPath += "COGLESFixedPipeline.frag";
-
-		io::IReadFile* FPVSFile = FileSystem->createAndOpenFile(FPVSPath);
-		io::IReadFile* FPFSFile = FileSystem->createAndOpenFile(FPFSPath);
-
-		c8* FPVSData = 0;
-		c8* FPFSData = 0;
-
-		long Size = FPVSFile ? FPVSFile->getSize() : 0;
-
-		if (Size)
-		{
-			FPVSData = new c8[Size+1];
-			FPVSFile->read(FPVSData, Size);
-			FPVSData[Size] = 0;
-		}
-
-		Size = FPFSFile ? FPFSFile->getSize() : 0;
-
-		if (Size)
-		{
-			// if both handles are the same we must reset the file
-			if (FPFSFile == FPVSFile)
-				FPFSFile->seek(0);
-
-			FPFSData = new c8[Size+1];
-			FPFSFile->read(FPFSData, Size);
-			FPFSData[Size] = 0;
-		}
-
-		if (FPVSFile)
-			FPVSFile->drop();
-
-		if (FPFSFile)
-			FPFSFile->drop();
-
-		// Normal Mapping.
-
-		core::stringc NMVSPath = shaders_path;
-		NMVSPath += "COGLESNormalMap.vert";
-
-		core::stringc NMFSPath = shaders_path;
-		NMFSPath += "COGLESNormalMap.frag";
-
-		io::IReadFile* NMVSFile = FileSystem->createAndOpenFile(NMVSPath);
-		io::IReadFile* NMFSFile = FileSystem->createAndOpenFile(NMFSPath);
-
-		c8* NMVSData = 0;
-		c8* NMFSData = 0;
-
-		Size = NMVSFile ? NMVSFile->getSize() : 0;
-
-		if (Size)
-		{
-			NMVSData = new c8[Size+1];
-			NMVSFile->read(NMVSData, Size);
-			NMVSData[Size] = 0;
-		}
-
-		Size = NMFSFile ? NMFSFile->getSize() : 0;
-
-		if (Size)
-		{
-			// if both handles are the same we must reset the file
-			if (NMFSFile == NMVSFile)
-				NMFSFile->seek(0);
-
-			NMFSData = new c8[Size+1];
-			NMFSFile->read(NMFSData, Size);
-			NMFSData[Size] = 0;
-		}
-
-		if (NMVSFile)
-			NMVSFile->drop();
-
-		if (NMFSFile)
-			NMFSFile->drop();
-
-		// Parallax Mapping.
-
-		core::stringc PMVSPath = shaders_path;
-		PMVSPath += "COGLESParallaxMap.vert";
-
-		core::stringc PMFSPath = shaders_path;
-		PMFSPath += "COGLESParallaxMap.frag";
-
-		io::IReadFile* PMVSFile = FileSystem->createAndOpenFile(FPVSPath);
-		io::IReadFile* PMFSFile = FileSystem->createAndOpenFile(FPFSPath);
-
-		c8* PMVSData = 0;
-		c8* PMFSData = 0;
-
-		Size = PMVSFile ? PMVSFile->getSize() : 0;
-
-		if (Size)
-		{
-			PMVSData = new c8[Size+1];
-			PMVSFile->read(PMVSData, Size);
-			PMVSData[Size] = 0;
-		}
-
-		Size = PMFSFile ? PMFSFile->getSize() : 0;
-
-		if (Size)
-		{
-			// if both handles are the same we must reset the file
-			if (PMFSFile == PMVSFile)
-				PMFSFile->seek(0);
-
-			PMFSData = new c8[Size+1];
-			PMFSFile->read(PMFSData, Size);
-			PMFSData[Size] = 0;
-		}
-
-		if (PMVSFile)
-			PMVSFile->drop();
-
-		if (PMFSFile)
-			PMFSFile->drop();
-
-		// Create materials.
-
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_SOLID, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_SOLID_2_LAYER, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_LIGHTMAP, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_LIGHTMAP_ADD, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_LIGHTMAP_M2, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_LIGHTMAP_M4, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_LIGHTMAP_LIGHTING, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_LIGHTMAP_LIGHTING_M2, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_LIGHTMAP_LIGHTING_M4, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_DETAIL_MAP, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_SPHERE_MAP, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_REFLECTION_2_LAYER, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_TRANSPARENT_ADD_COLOR, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_TRANSPARENT_ALPHA_CHANNEL, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_TRANSPARENT_ALPHA_CHANNEL_REF, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_TRANSPARENT_VERTEX_ALPHA, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_TRANSPARENT_REFLECTION_2_LAYER, this));
-
-		if (!useCoreContext)
-		{
-			addAndDropMaterialRenderer(new COGLESNormalMapRenderer(NMVSData, NMFSData, EMT_NORMAL_MAP_SOLID, this));
-			addAndDropMaterialRenderer(new COGLESNormalMapRenderer(NMVSData, NMFSData, EMT_NORMAL_MAP_TRANSPARENT_ADD_COLOR, this));
-			addAndDropMaterialRenderer(new COGLESNormalMapRenderer(NMVSData, NMFSData, EMT_NORMAL_MAP_TRANSPARENT_VERTEX_ALPHA, this));
-		}
-
-		addAndDropMaterialRenderer(new COGLESParallaxMapRenderer(PMVSData, PMFSData, EMT_PARALLAX_MAP_SOLID, this));
-		addAndDropMaterialRenderer(new COGLESParallaxMapRenderer(PMVSData, PMFSData, EMT_PARALLAX_MAP_TRANSPARENT_ADD_COLOR, this));
-		addAndDropMaterialRenderer(new COGLESParallaxMapRenderer(PMVSData, PMFSData, EMT_PARALLAX_MAP_TRANSPARENT_VERTEX_ALPHA, this));
-
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_ONETEXTURE_BLEND, this));
-		addAndDropMaterialRenderer(new COGLESFixedPipelineRenderer(FPVSData, FPFSData, EMT_STK_GRASS, this));
-		delete[] FPVSData;
-		delete[] FPFSData;
-		delete[] NMVSData;
-		delete[] NMFSData;
-		delete[] PMVSData;
-		delete[] PMFSData;
-
-		// Create 2D material renderer.
-
-		core::stringc R2DVSPath = shaders_path;
-		R2DVSPath += "COGLESRenderer2D.vert";
-
-		core::stringc R2DFSPath = shaders_path;
-		R2DFSPath += "COGLESRenderer2D.frag";
-
-		io::IReadFile* R2DVSFile = FileSystem->createAndOpenFile(R2DVSPath);
-		io::IReadFile* R2DFSFile = FileSystem->createAndOpenFile(R2DFSPath);
-
-		c8* R2DVSData = 0;
-		c8* R2DFSData = 0;
-
-		Size = R2DVSFile ? R2DVSFile->getSize() : 0;
-
-		if (Size)
-		{
-			R2DVSData = new c8[Size+1];
-			R2DVSFile->read(R2DVSData, Size);
-			R2DVSData[Size] = 0;
-		}
-
-		Size = R2DFSFile ? R2DFSFile->getSize() : 0;
-
-		if (Size)
-		{
-			// if both handles are the same we must reset the file
-			if (R2DFSFile == PMVSFile)
-				R2DFSFile->seek(0);
-
-			R2DFSData = new c8[Size+1];
-			R2DFSFile->read(R2DFSData, Size);
-			R2DFSData[Size] = 0;
-		}
-
-		if (R2DVSFile)
-			R2DVSFile->drop();
-
-		if (R2DFSFile)
-			R2DFSFile->drop();
-
-		MaterialRenderer2D = new COGLESRenderer2D(R2DVSData, R2DFSData, this);
-
-		delete[] R2DVSData;
-		delete[] R2DFSData;
-	}
-
 
 	//! presents the rendered scene on the screen, returns false if failed
 	bool COGLESDriver::endScene()
@@ -1668,9 +1436,7 @@ namespace video
 			// unset old material
 
 			// unset last 3d material
-			if (CurrentRenderMode == ERM_2D)
-				MaterialRenderer2D->OnUnsetMaterial();
-			else if (LastMaterial.MaterialType != Material.MaterialType &&
+			if (LastMaterial.MaterialType != Material.MaterialType &&
 					static_cast<u32>(LastMaterial.MaterialType) < MaterialRenderers.size())
 				MaterialRenderers[LastMaterial.MaterialType].Renderer->OnUnsetMaterial();
 
@@ -1960,12 +1726,6 @@ namespace video
 			Material = OverrideMaterial2D;
 		}
 
-		if (texture)
-			MaterialRenderer2D->setTexture(CurrentTexture[0]);
-		else
-			MaterialRenderer2D->setTexture(0);
-
-		MaterialRenderer2D->OnSetMaterial(Material, LastMaterial, true, 0);
 		LastMaterial = Material;
 
 		// no alphaChannel without texture
@@ -1978,8 +1738,6 @@ namespace video
 		}
 		else
 			BridgeCalls->setBlend(false);
-
-		MaterialRenderer2D->OnRender(this, video::EVT_STANDARD);
 	}
 
 
