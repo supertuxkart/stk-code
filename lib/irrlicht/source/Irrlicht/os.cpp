@@ -7,6 +7,10 @@
 #include "IrrCompileConfig.h"
 #include "irrMath.h"
 
+#include <chrono>
+#include <stdio.h>
+#include <time.h>
+
 #if defined(_IRR_COMPILE_WITH_SDL_DEVICE_)
 	#include <SDL_endian.h>
 	#define bswap_16(X) SDL_Swap16(X)
@@ -62,7 +66,6 @@ namespace os
 #else
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <time.h>
 #endif
 
 namespace irr
@@ -83,53 +86,6 @@ namespace os
 		printf("%s", tmp.c_str());
 #endif
 	}
-
-	static LARGE_INTEGER HighPerformanceFreq;
-	static BOOL HighPerformanceTimerSupport = FALSE;
-	static BOOL MultiCore = FALSE;
-
-	void Timer::initTimer(bool usePerformanceTimer)
-	{
-#if !defined(_WIN32_WCE) && !defined (_IRR_XBOX_PLATFORM_)
-		// workaround for hires timer on multiple core systems, bios bugs result in bad hires timers.
-		SYSTEM_INFO sysinfo;
-		GetSystemInfo(&sysinfo);
-		MultiCore = (sysinfo.dwNumberOfProcessors > 1);
-#endif
-		if (usePerformanceTimer)
-			HighPerformanceTimerSupport = QueryPerformanceFrequency(&HighPerformanceFreq);
-		else
-			HighPerformanceTimerSupport = FALSE;
-		initVirtualTimer();
-	}
-
-	u32 Timer::getRealTime()
-	{
-		if (HighPerformanceTimerSupport)
-		{
-#if !defined(_WIN32_WCE) && !defined (_IRR_XBOX_PLATFORM_)
-			// Avoid potential timing inaccuracies across multiple cores by
-			// temporarily setting the affinity of this process to one core.
-			DWORD_PTR affinityMask=0;
-			if(MultiCore)
-				affinityMask = SetThreadAffinityMask(GetCurrentThread(), 1);
-#endif
-			LARGE_INTEGER nTime;
-			BOOL queriedOK = QueryPerformanceCounter(&nTime);
-
-#if !defined(_WIN32_WCE)  && !defined (_IRR_XBOX_PLATFORM_)
-			// Restore the true affinity.
-			if(MultiCore)
-				(void)SetThreadAffinityMask(GetCurrentThread(), affinityMask);
-#endif
-			if(queriedOK)
-				return u32((nTime.QuadPart) * 1000 / HighPerformanceFreq.QuadPart);
-
-		}
-
-		return GetTickCount();
-	}
-
 } // end namespace os
 
 
@@ -138,10 +94,6 @@ namespace os
 // ----------------------------------------------------------------
 // linux/ansi version
 // ----------------------------------------------------------------
-
-#include <stdio.h>
-#include <time.h>
-#include <chrono>
 
 #ifdef _IRR_ANDROID_PLATFORM_ 
 #include <android/log.h>
@@ -156,18 +108,6 @@ namespace os
 	void Printer::print(const c8* message)
 	{
 		printf("%s\n", message);
-	}
-
-	void Timer::initTimer(bool usePerformanceTimer)
-	{
-		initVirtualTimer();
-	}
-
-	u32 Timer::getRealTime()
-	{
-		using namespace std::chrono;
-		auto now = steady_clock::now();
-		return (u32)duration_cast<milliseconds>(now.time_since_epoch()).count();
 	}
 } // end namespace os
 
@@ -260,6 +200,13 @@ namespace os
 	u32 Timer::StartRealTime = 0;
 	u32 Timer::StaticTime = 0;
 
+	u32 Timer::getRealTime()
+	{
+		using namespace std::chrono;
+		auto now = steady_clock::now();
+		return (u32)duration_cast<milliseconds>(now.time_since_epoch()).count();
+	}
+
 	//! Get real time and date in calendar form
 	ITimer::RealTimeDate Timer::getRealTimeAndDate()
 	{
@@ -351,7 +298,7 @@ namespace os
 		return VirtualTimerStopCounter < 0;
 	}
 
-	void Timer::initVirtualTimer()
+	void Timer::initTimer(bool usePerformanceTimer)
 	{
 		StaticTime = getRealTime();
 		StartRealTime = StaticTime;
