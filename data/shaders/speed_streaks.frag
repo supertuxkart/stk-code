@@ -19,9 +19,10 @@
 
 // speed_streaks.frag
 
-uniform float u_intensity;            // 0.0 to 1.0, how strong the effect is (derived from the kart's speed excess)
-uniform float u_radial_scroll_offset; // Integrated uv offset: encodes speed/time/direction.
-uniform float u_time;                 // Raw world->getTime() specifically needed for color change over time.
+uniform float u_intensity;                // 0.0 to 1.0, how strong the effect is (derived from the kart's speed excess)
+uniform float u_radial_mask_interpolator; // 0.0 to 1.0, governs the change of the radial mask between min and max
+uniform float u_radial_scroll_offset;     // Integrated uv offset: encodes speed/time/direction.
+uniform float u_time;                     // Raw world->getTime() specifically needed for color change over time.
 
 uniform sampler2D noise_texture;
 
@@ -37,7 +38,7 @@ const float WISP_ACTIVATION         = 0.05;     // Threshold boost level at whic
 
 const float RADIAL_MASK_SOFTNESS    = 1.0;
 const float RADIAL_MASK_SIZE_MIN    = 1.0;
-const float RADIAL_MASK_SIZE_MAX    = 0.5;
+const float RADIAL_MASK_SIZE_MAX    = 0.45;
 
 const float COLOR_CHANGE_SPEED      = 8.0;      // At what speed should the color change clockwise over time.
 const float COLOR_SATURATION_MIN    = 0.1;
@@ -111,7 +112,7 @@ void main() {
 
     // -- RADIAL MASK -- //
     float radial_t = polar_distance_normalized;
-	float radial_mask_size = mix(RADIAL_MASK_SIZE_MIN, RADIAL_MASK_SIZE_MAX, u_intensity);
+	float radial_mask_size = mix(RADIAL_MASK_SIZE_MIN, RADIAL_MASK_SIZE_MAX, u_radial_mask_interpolator);
 	float radial_mask = smoothstep(radial_mask_size, radial_mask_size + RADIAL_MASK_SOFTNESS, radial_t);
 	wisp_noise_mask = wisp_noise_mask * radial_mask;
 
@@ -126,7 +127,8 @@ void main() {
     // Inigo Quilez cosine palette technique to generate smooth procedural gradient based on input factor.
 	float color_change_offset = u_time * COLOR_CHANGE_SPEED; // Rotate/Offset through color clockwise over time.
 	float base_hue_shift = sector_index / (2.0 * sectors) + color_change_offset;
-	float color_saturation = mix(COLOR_SATURATION_MIN, COLOR_SATURATION_MAX, u_intensity);
+    float color_intensity = clamp((u_intensity - 0.375) * 1.6, 0.0, 1.0);
+	float color_saturation = mix(COLOR_SATURATION_MIN, COLOR_SATURATION_MAX, color_intensity);
 
     vec3 spectral_hue = 0.5 + 0.5 * cos(6.28318 * (base_hue_shift + vec3(0.0, 0.333, 0.667)));
     vec3 palette_output_color = mix(vec3(1.0), spectral_hue, color_saturation);

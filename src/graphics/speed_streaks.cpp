@@ -26,6 +26,7 @@ using namespace irr;
 SpeedStreaks::SpeedStreaks(const Kart& kart)
     : m_kart(kart),
       m_filtered_boost_intensity(0.0f),
+      m_radial_mask_interpolator(0.0f),
       m_radial_scroll_offset(0.0f),
       m_direction(Direction::FORWARD)
 {
@@ -45,6 +46,7 @@ float SpeedStreaks::calcBoostIntensity(float lower_bound_ratio, float upper_boun
 void SpeedStreaks::reset()
 {
     m_filtered_boost_intensity = 0.0f;
+    m_radial_mask_interpolator = 0.0f;
     m_radial_scroll_offset = 0.0f;
     m_direction = Direction::FORWARD;
 }
@@ -58,8 +60,9 @@ void SpeedStreaks::update(float dt)
     m_filtered_boost_intensity = core::lerp(
         m_filtered_boost_intensity,
         calcBoostIntensity(s_boost_intensity_lower_ratio, s_boost_intensity_upper_ratio),
-        interpolant
-    );
+        interpolant );
+
+    m_radial_mask_interpolator = core::clamp(sqrtf(m_filtered_boost_intensity * 1.15f) - 0.001f, 0.0f, 1.0f);
 
     // Accumulate UV scroll offset over time.
     // Accumulated on CPU to ensure a continuous offset over time;

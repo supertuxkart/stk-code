@@ -544,20 +544,21 @@ public:
     }   // render
 };   // MotionBlurShader
 
-class SpeedStreaksShader : public TextureShader<SpeedStreaksShader, 1, float, float, float>
+class SpeedStreaksShader : public TextureShader<SpeedStreaksShader, 1, float, float, float, float>
 {
 public:
     SpeedStreaksShader()
     {
         loadProgram(OBJECT, GL_VERTEX_SHADER, "screenquad.vert",
                             GL_FRAGMENT_SHADER, "speed_streaks.frag");
-        assignUniforms("u_intensity", "u_radial_scroll_offset", "u_time");
+        assignUniforms("u_intensity", "u_radial_mask_interpolator", "u_radial_scroll_offset", "u_time");
         assignSamplerNames(0, "noise_texture", ST_BILINEAR_FILTERED);
     }   //SpeedStreaksShader
-    void render(GLuint noise_texture, float intensity, float radial_scroll_offset, float time)
+    void render(GLuint noise_texture, float intensity, float radial_mask_interpolator,
+        float radial_scroll_offset, float time)
     {
         setTextureUnits(noise_texture);
-        drawFullScreenEffect(intensity, radial_scroll_offset, time);
+        drawFullScreenEffect(intensity, radial_mask_interpolator, radial_scroll_offset, time);
     }   // render
 };  // SpeedStreaksShader
 
@@ -975,6 +976,7 @@ void PostProcessing::renderSpeedStreaks()
 
     float radial_scroll_offset  =  0.0f;
     float intensity             =  0.0f;
+    float radial_mask_interpolator = 0.0f;
 
     // Determine if we should display speed streaks based on camera type/mode
     if (speed_streaks &&
@@ -983,6 +985,7 @@ void PostProcessing::renderSpeedStreaks()
     {
         radial_scroll_offset = speed_streaks->getRadialScrollOffset();
         intensity            = speed_streaks->getBoostIntensity();
+        radial_mask_interpolator = speed_streaks->getRadialMaskInterpolator();
 
         // Change on screen direction of speedstreaks based on active camera mode
         auto direction = SpeedStreaks::Direction::FORWARD;
@@ -998,7 +1001,8 @@ void PostProcessing::renderSpeedStreaks()
     glBlendEquation(GL_FUNC_ADD);
     glBlendFunc(GL_ONE, GL_ONE);
 
-    SpeedStreaksShader::getInstance()->render(m_noise_texture->getTextureHandler(), intensity, radial_scroll_offset, world->getTime());
+    SpeedStreaksShader::getInstance()->render(m_noise_texture->getTextureHandler(),
+        intensity, radial_mask_interpolator, radial_scroll_offset, world->getTime());
 
     glDisable(GL_BLEND);
 }

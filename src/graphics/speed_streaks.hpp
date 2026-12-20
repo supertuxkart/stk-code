@@ -39,6 +39,7 @@ public:
     void  setDirection(Direction direction) { m_direction = direction; }
 
     float getBoostIntensity() const { return m_filtered_boost_intensity; }
+    float getRadialMaskInterpolator() const { return m_radial_mask_interpolator; }
     float getRadialScrollOffset() const { return m_radial_scroll_offset; }
 
 private:
@@ -52,6 +53,10 @@ private:
     // Smoothened kart boost intensity (lerped from current to the target each frame).
     float m_filtered_boost_intensity;
 
+    // Value derived from the filtered boost intensity that determines where
+    // the radial mask size sits between its minimum and maximum values
+    float m_radial_mask_interpolator;
+
     // Integrated uv offset: encodes speed/time/direction.
     float m_radial_scroll_offset;
 
@@ -63,7 +68,7 @@ private:
 
     // Speed excess (as a fraction of the generic engine max speed) at which the
     // streak intensity starts rising: 0.0 = the kart's own unboosted top speed.
-    constexpr static float s_boost_intensity_lower_ratio = 0.0f;
+    constexpr static float s_boost_intensity_lower_ratio = 0.1f;
     // Speed excess (as a fraction of the generic engine max speed) at which the
     // streak intensity reaches 1.0f.
     constexpr static float s_boost_intensity_upper_ratio = 0.8f;
