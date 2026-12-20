@@ -182,11 +182,6 @@ void CentralVideoSettings::init()
             hasExplicitAttribLocation = true;
             Log::info("GLDriver", "ARB Explicit Attrib Location Present");
         }
-        if (!GraphicsRestrictions::isDisabled(GraphicsRestrictions::GR_TEXTURE_FILTER_ANISOTROPIC) &&
-            hasGLExtension("GL_EXT_texture_filter_anisotropic")) {
-            hasTextureFilterAnisotropic = true;
-            Log::info("GLDriver", "EXT Texture Filter Anisotropic Present");
-        }
         if (!GraphicsRestrictions::isDisabled(GraphicsRestrictions::GR_GEOMETRY_SHADER) &&
             (m_gl_major_version > 3 || (m_gl_major_version == 3 && m_gl_minor_version >= 2))) {
             hasGS = true;
@@ -294,6 +289,19 @@ void CentralVideoSettings::init()
             m_need_vertex_id_workaround = true;
         }
 #endif
+
+        // Graphics support checks that are used for both GL and GLES.
+        // Currently, a lot of capabilities that could in theory work on GLES are not compiled
+        // for it, independently of actual hardware support.
+        // The goal is to progressively get rid of the USE_GLES compile defines and rely
+        // on hasGLExtension calls whenever possible.
+
+        if (!GraphicsRestrictions::isDisabled(GraphicsRestrictions::GR_TEXTURE_FILTER_ANISOTROPIC) &&
+            hasGLExtension("GL_EXT_texture_filter_anisotropic"))
+        {
+            hasTextureFilterAnisotropic = true;
+            Log::info("GLDriver", "EXT Texture Filter Anisotropic Present");
+        }
 
         // Only unset the high def textures if they are set as default. If the
         // user has enabled them (bit 1 set), then leave them enabled.
