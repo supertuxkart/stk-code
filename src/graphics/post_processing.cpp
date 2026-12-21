@@ -611,7 +611,7 @@ public:
         loadProgram(OBJECT, GL_VERTEX_SHADER, "screenquad.vert",
                             GL_FRAGMENT_SHADER, "mlaa_color1.frag");
         assignUniforms("PIXEL_SIZE");
-        assignSamplerNames(0, "colorMapG", ST_NEAREST_FILTERED);
+        assignSamplerNames(0, "colorMapG", ST_NEAREST_CLAMPED_FILTERED);
     }   // MLAAColorEdgeDetectionSHader
     // ------------------------------------------------------------------------
     void render(const core::vector2df &pixel_size, GLuint rtt_mlaa_colors)
@@ -633,7 +633,7 @@ public:
                             GL_FRAGMENT_SHADER, "mlaa_blend2.frag");
         assignUniforms("PIXEL_SIZE");
 
-        assignSamplerNames(0, "edgesMap", ST_BILINEAR_FILTERED,
+        assignSamplerNames(0, "edgesMap", ST_BILINEAR_CLAMPED_FILTERED,
                            1, "areaMap", ST_NEAREST_FILTERED);
     }   // MLAABlendWeightSHader
     // ------------------------------------------------------------------------
@@ -658,8 +658,8 @@ public:
         loadProgram(OBJECT, GL_VERTEX_SHADER, "screenquad.vert",
                             GL_FRAGMENT_SHADER, "mlaa_neigh3.frag");
         assignUniforms("PIXEL_SIZE");
-        assignSamplerNames(0, "blendMap", ST_NEAREST_FILTERED,
-                           1, "colorMap", ST_NEAREST_FILTERED);
+        assignSamplerNames(0, "blendMap", ST_NEAREST_CLAMPED_FILTERED,
+                           1, "colorMap", ST_NEAREST_CLAMPED_FILTERED);
     }   // MLAAGatherSHader
     // ------------------------------------------------------------------------
     void render(const core::vector2df &pixel_size,
