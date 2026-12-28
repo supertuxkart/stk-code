@@ -1272,7 +1272,14 @@ void KartModel::OnAnimationEnd(scene::IAnimatedMeshSceneNode *node)
     assert(node == m_animated_node);
 
     AnimationFrameType loop_start = getLoopStartFrameType(m_current_animation);
-    setAnimationLoop(loop_start);
+
+    // If this animation type has a valid loop type, start the loop.
+    // If not (AF_BEGIN returned), end the animation and return to default animations
+    if (loop_start != AF_BEGIN)
+        setAnimationLoop(loop_start);
+    else
+        setAnimation(AF_DEFAULT);
+
     m_animated_node->setAnimationEndCallback(NULL);
 }   // OnAnimationEnd
 

@@ -232,6 +232,8 @@ void STKConfig::init_defaults()
     m_replay_dt                  = -100;
     m_donate_url                 = "";
     m_password_reset_url         = "";
+    m_terms_url                  = "";
+    m_privacy_url                = "";
     m_limited_items_timeout      = -100.0f;
     m_max_moveable_objects       = -100;
     m_solver_iterations          = -100;
@@ -415,15 +417,6 @@ void STKConfig::getAllData(const XMLNode * root)
 
     if (const XMLNode *camera = root->getNode("camera"))
     {
-        camera->get("fov-1", &m_camera_fov[0]);
-        camera->get("fov-2", &m_camera_fov[1]);
-        camera->get("fov-3", &m_camera_fov[2]);
-        camera->get("fov-4", &m_camera_fov[3]);
-
-        for (unsigned int i = 4; i < MAX_PLAYER_COUNT; i++)
-        {
-            camera->get("fov-4", &m_camera_fov[i]);
-        }
         camera->get("cutscene-fov", &m_cutscene_fov);
     }
 
@@ -565,6 +558,8 @@ void STKConfig::getAllData(const XMLNode * root)
         urls->get("stk-website", &m_stk_website_url);
         urls->get("donate", &m_donate_url);
         urls->get("password-reset", &m_password_reset_url);
+        urls->get("terms-and-conditions", &m_terms_url);
+        urls->get("privacy-policy", &m_privacy_url);
         urls->get("assets-download", &m_assets_download_url);
     }
 

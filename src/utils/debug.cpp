@@ -131,6 +131,7 @@ enum DebugMenuCommand
     DEBUG_POWERUP_ZIPPER,
     DEBUG_POWERUP_SUDO,
     DEBUG_POWERUP_ELECTRO,
+    DEBUG_POWERUP_MINI,
     DEBUG_POWERUP_NITRO,
     DEBUG_POWERUP_NOTHING,
     DEBUG_NITRO_CLEAR,
@@ -145,6 +146,7 @@ enum DebugMenuCommand
     DEBUG_GUI_TOGGLE,
     DEBUG_GUI_HIDE_KARTS,
     DEBUG_GUI_CAM_FREE,
+    DEBUG_GUI_FREEZE_CAM_TOGGLE,
     DEBUG_GUI_CAM_TOP,
     DEBUG_GUI_CAM_WHEEL,
     DEBUG_GUI_CAM_BEHIND_KART,
@@ -314,8 +316,8 @@ bool handleContextMenuAction(s32 cmd_id)
 
     World *world = World::getWorld();
     Physics *physics = Physics::get();
-    SP::SPShader* nv = NULL;
 #ifndef SERVER_ONLY
+    SP::SPShader* nv = NULL;
     if (SP::getNormalVisualizer())
     {
         nv = SP::getNormalVisualizer();
@@ -596,11 +598,9 @@ bool handleContextMenuAction(s32 cmd_id)
         UserConfigParams::m_display_fps = !UserConfigParams::m_display_fps;
         break;
     case DEBUG_SAVE_REPLAY:
-        if (!world) return false;
         ReplayRecorder::get()->save();
         break;
     case DEBUG_SAVE_HISTORY:
-        if (!world) return false;
         history->Save();
         break;
     case DEBUG_POWERUP_BOWLING:
@@ -636,6 +636,9 @@ bool handleContextMenuAction(s32 cmd_id)
     case DEBUG_POWERUP_ELECTRO:
         addPowerup(PowerupManager::POWERUP_ELECTRO, 255);
         break;
+    case DEBUG_POWERUP_MINI:
+        addPowerup(PowerupManager::POWERUP_MINI, 255);
+        break;
     case DEBUG_POWERUP_NITRO:
     {
         setNitro(100.0f);
@@ -651,7 +654,6 @@ bool handleContextMenuAction(s32 cmd_id)
     }
     case DEBUG_POWERUP_SLIDER:
     {
-        if (!world) return false;
         DebugSliderDialog *dsd = new DebugSliderDialog();
         dsd->changeLabel("Red", "Powerup count");
         dsd->setSliderHook("red_slider", 0, 255,
@@ -711,13 +713,11 @@ bool handleContextMenuAction(s32 cmd_id)
         break;
     case DEBUG_GUI_TOGGLE:
     {
-        if (!world) return false;
         RaceGUIBase* gui = world->getRaceGUI();
         if (gui != NULL) gui->m_enabled = !gui->m_enabled;
         break;
     }
     case DEBUG_GUI_HIDE_KARTS:
-        if (!world) return false;
         for (unsigned int n = 0; n<world->getNumKarts(); n++)
         {
             Kart* kart = world->getKart(n);
@@ -726,7 +726,6 @@ bool handleContextMenuAction(s32 cmd_id)
         }
         break;
     case DEBUG_RESCUE_KART:
-        if (!world) return false;
         for (unsigned int i = 0; i < RaceManager::get()->getNumLocalPlayers(); i++)
         {
             Kart* kart = world->getLocalPlayerKart(i);
@@ -734,53 +733,40 @@ bool handleContextMenuAction(s32 cmd_id)
         }
         break;
     case DEBUG_PAUSE:
-        if (!world) return false;
         world->escapePressed();
         break;
     case DEBUG_GUI_CAM_TOP:
         CameraDebug::setDebugType(CameraDebug::CM_DEBUG_TOP_OF_KART);
-        Camera::changeCamera(0, Camera::CM_TYPE_DEBUG);
-        Camera::getActiveCamera()->setKart(World::getWorld()->getKart(kart_num));
-        irr_driver->getDevice()->getCursorControl()->setVisible(true);
+        setDebugCamera(kart_num);
         break;
     case DEBUG_GUI_CAM_WHEEL:
         if (!(World::getWorld()->getKart(kart_num)->isGhostKart()))
         {
             CameraDebug::setDebugType(CameraDebug::CM_DEBUG_GROUND);
-            Camera::changeCamera(0, Camera::CM_TYPE_DEBUG);
-            Camera::getActiveCamera()->setKart(World::getWorld()->getKart(kart_num));
-            irr_driver->getDevice()->getCursorControl()->setVisible(true);
+            setDebugCamera(kart_num);
         }
         break;
     case DEBUG_GUI_CAM_BEHIND_KART:
         CameraDebug::setDebugType(CameraDebug::CM_DEBUG_BEHIND_KART);
-        Camera::changeCamera(0, Camera::CM_TYPE_DEBUG);
-        Camera::getActiveCamera()->setKart(World::getWorld()->getKart(kart_num));
-        irr_driver->getDevice()->getCursorControl()->setVisible(true);
+        setDebugCamera(kart_num);
         break;
     case DEBUG_GUI_CAM_SIDE_OF_KART:
         CameraDebug::setDebugType(CameraDebug::CM_DEBUG_SIDE_OF_KART);
-        Camera::changeCamera(0, Camera::CM_TYPE_DEBUG);
-        Camera::getActiveCamera()->setKart(World::getWorld()->getKart(kart_num));
-        irr_driver->getDevice()->getCursorControl()->setVisible(true);
+        setDebugCamera(kart_num);
         break;
     case DEBUG_GUI_CAM_INV_SIDE_OF_KART:
         CameraDebug::setDebugType(CameraDebug::CM_DEBUG_INV_SIDE_OF_KART);
-        Camera::changeCamera(0, Camera::CM_TYPE_DEBUG);
-        Camera::getActiveCamera()->setKart(World::getWorld()->getKart(kart_num));
-        irr_driver->getDevice()->getCursorControl()->setVisible(true);
+        setDebugCamera(kart_num);
         break;
     case DEBUG_GUI_CAM_FRONT_OF_KART:
         CameraDebug::setDebugType(CameraDebug::CM_DEBUG_FRONT_OF_KART);
-        Camera::changeCamera(0, Camera::CM_TYPE_DEBUG);
-        Camera::getActiveCamera()->setKart(World::getWorld()->getKart(kart_num));
-        irr_driver->getDevice()->getCursorControl()->setVisible(true);
+        setDebugCamera(kart_num);
         break;
     case DEBUG_GUI_CAM_FREE:
     {
         Camera *camera = Camera::getActiveCamera();
         Camera::changeCamera(camera->getIndex(), Camera::CM_TYPE_FPS);
-        irr_driver->getDevice()->getCursorControl()->setVisible(false);
+        irr_driver->hidePointer(true /* override the ADM exception */);
         // Reset camera rotation
         CameraFPS *cam = dynamic_cast<CameraFPS*>(Camera::getActiveCamera());
         if(cam)
@@ -790,12 +776,19 @@ bool handleContextMenuAction(s32 cmd_id)
         }
         break;
     }
+    case DEBUG_GUI_FREEZE_CAM_TOGGLE:
+    {
+        CameraFPS *cam = dynamic_cast<CameraFPS*>(Camera::getActiveCamera());
+        if(cam)
+            cam->toggleFreeze(); // Automatically handle cursor status
+        break;
+    }
     case DEBUG_GUI_CAM_NORMAL:
     {
         Camera *camera = Camera::getActiveCamera();
         Camera::changeCamera(camera->getIndex(), Camera::CM_TYPE_NORMAL);
         Camera::getActiveCamera()->setKart(World::getWorld()->getKart(kart_num));
-        irr_driver->getDevice()->getCursorControl()->setVisible(true);
+        irr_driver->showPointer();
         break;
     }
     case DEBUG_GUI_CAM_SMOOTH:
@@ -857,7 +850,6 @@ bool handleContextMenuAction(s32 cmd_id)
         changeCameraTarget(9);
         break;
     case DEBUG_VIEW_KART_LAST:
-        if (!world) return false;
         changeCameraTarget(World::getWorld()->getNumKarts());
         break;
     case DEBUG_VIEW_KART_NEXT:
@@ -875,7 +867,6 @@ bool handleContextMenuAction(s32 cmd_id)
     }
     case DEBUG_VIEW_KART_SLIDER:
     {
-        if (!world) return false;
         DebugSliderDialog *dsd = new DebugSliderDialog();
         dsd->changeLabel("Red", "Kart number");
         dsd->setSliderHook("red_slider", 1, World::getWorld()->getNumKarts(),
@@ -897,7 +888,6 @@ bool handleContextMenuAction(s32 cmd_id)
     }
 
     case DEBUG_PRINT_START_POS:
-        if (!world) return false;
         for (unsigned int i = 0; i<world->getNumKarts(); i++)
         {
             Kart *kart = world->getKart(i);
@@ -1091,7 +1081,6 @@ bool handleContextMenuAction(s32 cmd_id)
         break;
     case DEBUG_DUMP_RTT:
     {
-        if (!world) return false;
 #ifndef SERVER_ONLY
         ShaderBasedRenderer* sbr = SP::getRenderer();
         if (sbr)
@@ -1177,7 +1166,7 @@ bool onEvent(const SEvent &event)
         #endif
             !g_debug_menu_visible)
         {
-            irr_driver->getDevice()->getCursorControl()->setVisible(true);
+            irr_driver->showPointer();
 
             // root menu
             const int mwidth = 400;
@@ -1262,12 +1251,16 @@ bool onEvent(const SEvent &event)
             {
                 position = core::rect<s32>(event.MouseInput.X, event.MouseInput.Y, mwidth, mheight);
             }
+
+            // Some debug menu entries should only show up when a map is loaded
+            bool has_world = (World::getWorld() != nullptr);
+            unsigned int sub_menu_counter = 0;
+
             IGUIContextMenu* mnu = guienv->addContextMenu(position, NULL);
-
             int graphicsMenuIndex = mnu->addItem(L"Graphics >",-1,true,true);
-
             IGUIContextMenu* sub = mnu->getSubMenu(graphicsMenuIndex);
 
+            // TODO : some of these options probably only make sense when a scene (world) is loaded
             sub->addItem(L"Reload shaders", DEBUG_GRAPHICS_RELOAD_SHADERS);
             sub->addItem(L"Reload textures", DEBUG_GRAPHICS_RELOAD_TEXTURES);
             sub->addSeparator();
@@ -1280,76 +1273,92 @@ bool onEvent(const SEvent &event)
             sub->addSeparator();
             sub->addItem(L"Reset debug views", DEBUG_GRAPHICS_RESET);
 
-            mnu->addItem(L"Set camera target >",-1,true, true);
-            sub = mnu->getSubMenu(1);
-            sub->addItem(L"Pick kart from slider (Ctrl + F9)", DEBUG_VIEW_KART_SLIDER);
-            sub->addSeparator();
-            sub->addItem(L"To previous kart (Page Up)", DEBUG_VIEW_KART_PREVIOUS);
-            sub->addItem(L"To next kart (Page Down)", DEBUG_VIEW_KART_NEXT);
-            sub->addSeparator();
-            sub->addItem(L"To kart 1 (Home)", DEBUG_VIEW_KART_ONE);
-            sub->addItem(L"To kart 2", DEBUG_VIEW_KART_TWO);
-            sub->addItem(L"To kart 3", DEBUG_VIEW_KART_THREE);
-            sub->addItem(L"To kart 4", DEBUG_VIEW_KART_FOUR);
-            sub->addItem(L"To kart 5", DEBUG_VIEW_KART_FIVE);
-            sub->addItem(L"To kart 6", DEBUG_VIEW_KART_SIX);
-            sub->addItem(L"To kart 7", DEBUG_VIEW_KART_SEVEN);
-            sub->addItem(L"To kart 8", DEBUG_VIEW_KART_EIGHT);
-            sub->addItem(L"To kart 9", DEBUG_VIEW_KART_NINE);
-            sub->addItem(L"To last kart (End)", DEBUG_VIEW_KART_LAST);
+            if (has_world)
+            {
+                // Camera target sub-menu
+                mnu->addItem(L"Set camera target >",-1,true, true);
+                sub_menu_counter++;
+                sub = mnu->getSubMenu(sub_menu_counter);
+                sub->addItem(L"Pick kart from slider (Ctrl + F9)", DEBUG_VIEW_KART_SLIDER);
+                sub->addSeparator();
+                sub->addItem(L"To previous kart (Page Up)", DEBUG_VIEW_KART_PREVIOUS);
+                sub->addItem(L"To next kart (Page Down)", DEBUG_VIEW_KART_NEXT);
+                sub->addSeparator();
+                sub->addItem(L"To kart 1 (Home)", DEBUG_VIEW_KART_ONE);
+                sub->addItem(L"To kart 2", DEBUG_VIEW_KART_TWO);
+                sub->addItem(L"To kart 3", DEBUG_VIEW_KART_THREE);
+                sub->addItem(L"To kart 4", DEBUG_VIEW_KART_FOUR);
+                sub->addItem(L"To kart 5", DEBUG_VIEW_KART_FIVE);
+                sub->addItem(L"To kart 6", DEBUG_VIEW_KART_SIX);
+                sub->addItem(L"To kart 7", DEBUG_VIEW_KART_SEVEN);
+                sub->addItem(L"To kart 8", DEBUG_VIEW_KART_EIGHT);
+                sub->addItem(L"To kart 9", DEBUG_VIEW_KART_NINE);
+                sub->addItem(L"To last kart (End)", DEBUG_VIEW_KART_LAST);
 
-            mnu->addItem(L"GUI >",-1,true, true);
-            sub = mnu->getSubMenu(2);
-            sub->addItem(L"Toggle GUI (Shift + F10)", DEBUG_GUI_TOGGLE);
-            sub->addItem(L"Hide karts", DEBUG_GUI_HIDE_KARTS);
-            sub->addSeparator();
-            sub->addItem(L"Normal view (Ctrl + F1)", DEBUG_GUI_CAM_NORMAL);
-            sub->addItem(L"First person view (Ctrl + F2)", DEBUG_GUI_CAM_FREE);
-            sub->addItem(L"Top view (Ctrl + F3)", DEBUG_GUI_CAM_TOP);
-            sub->addItem(L"Behind wheel view (Ctrl + F4)", DEBUG_GUI_CAM_WHEEL);
-            sub->addItem(L"Behind kart view (Ctrl + F5)", DEBUG_GUI_CAM_BEHIND_KART);
-            sub->addItem(L"Right side of kart view (Ctrl + F6)", DEBUG_GUI_CAM_SIDE_OF_KART);
-            sub->addItem(L"Left side of kart view (Ctrl + F7)", DEBUG_GUI_CAM_INV_SIDE_OF_KART);
-            sub->addItem(L"Front of kart view (Ctrl + F8)", DEBUG_GUI_CAM_FRONT_OF_KART);
+                // Camera type sub-menu
+                mnu->addItem(L"GUI >",-1,true, true);
+                sub_menu_counter++;
+                sub = mnu->getSubMenu(sub_menu_counter);
+                sub->addItem(L"Toggle GUI (Shift + F10)", DEBUG_GUI_TOGGLE);
+                sub->addItem(L"Hide karts", DEBUG_GUI_HIDE_KARTS);
+                sub->addSeparator();
+                sub->addItem(L"Normal view (Ctrl + F1)", DEBUG_GUI_CAM_NORMAL);
+                sub->addItem(L"Free camera (Ctrl + F2)", DEBUG_GUI_CAM_FREE);
+                sub->addItem(L"(Un)freeze the free camera (Ctrl + Shift + F2)", DEBUG_GUI_FREEZE_CAM_TOGGLE);
+                sub->addItem(L"Top view (Ctrl + F3)", DEBUG_GUI_CAM_TOP);
+                sub->addItem(L"Behind wheel view (Ctrl + F4)", DEBUG_GUI_CAM_WHEEL);
+                sub->addItem(L"Behind kart view (Ctrl + F5)", DEBUG_GUI_CAM_BEHIND_KART);
+                sub->addItem(L"Right side of kart view (Ctrl + F6)", DEBUG_GUI_CAM_SIDE_OF_KART);
+                sub->addItem(L"Left side of kart view (Ctrl + F7)", DEBUG_GUI_CAM_INV_SIDE_OF_KART);
+                sub->addItem(L"Front of kart view (Ctrl + F8)", DEBUG_GUI_CAM_FRONT_OF_KART);
 
-            sub->addSeparator();
-            sub->addItem(L"Toggle smooth camera", DEBUG_GUI_CAM_SMOOTH);
-            sub->addItem(L"Attach fps camera to kart", DEBUG_GUI_CAM_ATTACH);
+                sub->addSeparator();
+                sub->addItem(L"Toggle smooth camera", DEBUG_GUI_CAM_SMOOTH);
+                sub->addItem(L"Attach fps camera to kart", DEBUG_GUI_CAM_ATTACH);
 
-            mnu->addItem(L"Items >",-1,true,true);
-            sub = mnu->getSubMenu(3);
-            sub->addItem(L"Electro-Shield (F1)", DEBUG_POWERUP_ELECTRO );
-            sub->addItem(L"Basketball (F2)", DEBUG_POWERUP_RUBBERBALL );
-            sub->addItem(L"Bowling ball (F3)", DEBUG_POWERUP_BOWLING );
-            sub->addItem(L"Bubblegum (F4)", DEBUG_POWERUP_BUBBLEGUM );
-            sub->addItem(L"Cake (F5)", DEBUG_POWERUP_CAKE );
-            sub->addItem(L"Parachute (F6)", DEBUG_POWERUP_PARACHUTE );
-            sub->addItem(L"Plunger (F7)", DEBUG_POWERUP_PLUNGER );
-            sub->addItem(L"Swatter (F8)", DEBUG_POWERUP_SWATTER );
-            sub->addItem(L"Switch (F9)", DEBUG_POWERUP_SWITCH );
-            sub->addItem(L"Zipper (F10)", DEBUG_POWERUP_ZIPPER );
-            sub->addItem(L"Nitro-hack", DEBUG_POWERUP_SUDO );
-            sub->addItem(L"Nitro (Insert)", DEBUG_POWERUP_NITRO );
+                // Adding powerups and nitro sub-menu
+                mnu->addItem(L"Items >",-1,true,true);
+                sub_menu_counter++;
+                sub = mnu->getSubMenu(sub_menu_counter);
+                sub->addItem(L"Electro-Shield (F1)", DEBUG_POWERUP_ELECTRO );
+                sub->addItem(L"Basketball (F2)", DEBUG_POWERUP_RUBBERBALL );
+                sub->addItem(L"Bowling ball (F3)", DEBUG_POWERUP_BOWLING );
+                sub->addItem(L"Bubblegum (F4)", DEBUG_POWERUP_BUBBLEGUM );
+                sub->addItem(L"Cake (F5)", DEBUG_POWERUP_CAKE );
+                sub->addItem(L"Parachute (F6)", DEBUG_POWERUP_PARACHUTE );
+                sub->addItem(L"Plunger (F7)", DEBUG_POWERUP_PLUNGER );
+                sub->addItem(L"Swatter (F8)", DEBUG_POWERUP_SWATTER );
+                sub->addItem(L"Switch (F9)", DEBUG_POWERUP_SWITCH );
+                sub->addItem(L"Zipper (F10)", DEBUG_POWERUP_ZIPPER );
+                sub->addItem(L"Nitro-hack", DEBUG_POWERUP_SUDO );
+                sub->addItem(L"Mini-wish", DEBUG_POWERUP_MINI );
+                sub->addItem(L"Nitro (Insert)", DEBUG_POWERUP_NITRO );
 
-            mnu->addItem(L"Attachments >",-1,true, true);
-            sub = mnu->getSubMenu(4);
-            sub->addItem(L"Bomb (Shift + F1)", DEBUG_ATTACHMENT_BOMB);
-            sub->addItem(L"Anchor (Shift + F2)", DEBUG_ATTACHMENT_ANCHOR);
-            sub->addItem(L"Parachute (Shift + F3)", DEBUG_ATTACHMENT_PARACHUTE);
-            sub->addItem(L"Flatten (Shift + F4)", DEBUG_ATTACHMENT_SQUASH);
-            sub->addItem(L"Plunger (Shift + F5)", DEBUG_ATTACHMENT_PLUNGER);
-            sub->addItem(L"Explosion (Shift + F6)", DEBUG_ATTACHMENT_EXPLOSION);
+                // Attachments sub-menu
+                mnu->addItem(L"Attachments >",-1,true, true);
+                sub_menu_counter++;
+                sub = mnu->getSubMenu(sub_menu_counter);
+                sub->addItem(L"Bomb (Shift + F1)", DEBUG_ATTACHMENT_BOMB);
+                sub->addItem(L"Anchor (Shift + F2)", DEBUG_ATTACHMENT_ANCHOR);
+                sub->addItem(L"Parachute (Shift + F3)", DEBUG_ATTACHMENT_PARACHUTE);
+                sub->addItem(L"Flatten (Shift + F4)", DEBUG_ATTACHMENT_SQUASH);
+                sub->addItem(L"Plunger (Shift + F5)", DEBUG_ATTACHMENT_PLUNGER);
+                sub->addItem(L"Explosion (Shift + F6)", DEBUG_ATTACHMENT_EXPLOSION);
 
-            mnu->addItem(L"Modify kart items >",-1,true, true);
-            sub = mnu->getSubMenu(5);
-            sub->addItem(L"Adjust with slider (Ctrl + F10)", DEBUG_POWERUP_SLIDER);
-            sub->addSeparator();
-            sub->addItem(L"Clear powerup (Delete)", DEBUG_POWERUP_NOTHING );
-            sub->addItem(L"Clear nitro (Delete)", DEBUG_NITRO_CLEAR );
-            sub->addItem(L"Clear attachment (Delete)", DEBUG_ATTACHMENT_NOTHING);
+                // Modifying and clearing powerups and nitro sub-menu
+                mnu->addItem(L"Modify kart items >",-1,true, true);
+                sub_menu_counter++;
+                sub = mnu->getSubMenu(sub_menu_counter);
+                sub->addItem(L"Adjust with slider (Ctrl + F10)", DEBUG_POWERUP_SLIDER);
+                sub->addSeparator();
+                sub->addItem(L"Clear powerup (Delete)", DEBUG_POWERUP_NOTHING );
+                sub->addItem(L"Clear nitro (Delete)", DEBUG_NITRO_CLEAR );
+                sub->addItem(L"Clear attachment (Delete)", DEBUG_ATTACHMENT_NOTHING);
+            } // has_world
 
             mnu->addItem(L"SP debug >",-1,true, true);
-            sub = mnu->getSubMenu(6);
+            sub_menu_counter++;
+            sub = mnu->getSubMenu(sub_menu_counter);
             sub->addItem(L"Reset SP debug", DEBUG_SP_RESET);
             sub->addItem(L"Toggle culling", DEBUG_SP_TOGGLE_CULLING);
             sub->addItem(L"Draw world normal in texture", DEBUG_SP_WN_VIZ);
@@ -1360,24 +1369,36 @@ bool onEvent(const SEvent &event)
             sub->addItem(L"Toggle triangle normals visualization", DEBUG_SP_TN_VIZ);
 
             mnu->addItem(L"GE debug >",-1,true, true);
-            sub = mnu->getSubMenu(7);
+            sub_menu_counter++;
+            sub = mnu->getSubMenu(sub_menu_counter);
             sub->addItem(L"Toggle GE PBR", DEBUG_GE_PBR);
             sub->addItem(L"Toggle GE IBL", DEBUG_GE_IBL);
             sub->addItem(L"Toggle GE SSR", DEBUG_GE_SSR);
 
-            mnu->addItem(L"Keypress actions >",-1,true, true);
-            sub = mnu->getSubMenu(8);
-            sub->addItem(L"Rescue", DEBUG_RESCUE_KART);
-            sub->addItem(L"Pause", DEBUG_PAUSE);
+            if (has_world)
+            {
+                mnu->addItem(L"Keypress actions >",-1,true, true);
+                sub_menu_counter++;
+                sub = mnu->getSubMenu(sub_menu_counter);
+                sub->addItem(L"Rescue", DEBUG_RESCUE_KART);
+                sub->addItem(L"Pause", DEBUG_PAUSE);
+            } // has_world
 
             mnu->addItem(L"Output >",-1,true, true);
-            sub = mnu->getSubMenu(9);
-            sub->addItem(L"Print kart positions", DEBUG_PRINT_START_POS);
+            sub_menu_counter++;
+            sub = mnu->getSubMenu(sub_menu_counter);
+            if (has_world)
+            {
+                sub->addItem(L"Print kart positions", DEBUG_PRINT_START_POS);
+            } // has_world
             sub->addSeparator();
             sub->addItem(L"Save screenshot (Print Screen)", DEBUG_SAVE_SCREENSHOT);
-            sub->addItem(L"Save replay (Ctrl + F11)", DEBUG_SAVE_REPLAY);
-            sub->addItem(L"Save history (F11)", DEBUG_SAVE_HISTORY);
-            sub->addItem(L"Dump RTT (Shift + F11)", DEBUG_DUMP_RTT);
+            if (has_world)
+            {
+                sub->addItem(L"Save replay (F11)", DEBUG_SAVE_REPLAY);
+                sub->addItem(L"Save history (Ctrl + F11)", DEBUG_SAVE_HISTORY);
+                sub->addItem(L"Dump RTT (Shift + F11)", DEBUG_DUMP_RTT);
+            } // has_world
             sub->addSeparator();
             sub->addItem(L"Profiler", DEBUG_PROFILER);
             if (UserConfigParams::m_profiler_enabled)
@@ -1386,7 +1407,8 @@ bool onEvent(const SEvent &event)
             }
 
             mnu->addItem(L"Recording >",-1,true, true);
-            sub = mnu->getSubMenu(10);
+            sub_menu_counter++;
+            sub = mnu->getSubMenu(sub_menu_counter);
 
 #ifdef ENABLE_RECORDER
             sub->addItem(L"Start recording (Ctrl + Print Screen)", DEBUG_START_RECORDING);
@@ -1401,23 +1423,27 @@ bool onEvent(const SEvent &event)
 #endif
 
             mnu->addItem(L"Consoles >",-1,true, true);
-            sub = mnu->getSubMenu(11);
+            sub_menu_counter++;
+            sub = mnu->getSubMenu(sub_menu_counter);
             sub->addItem(L"Scripting console (Shift + F7)", DEBUG_SCRIPT_CONSOLE);
             sub->addItem(L"Texture console (Shift + F8)", DEBUG_TEXTURE_CONSOLE);
             sub->addItem(L"Run cutscene(s) (Shift + F9)", DEBUG_RUN_CUTSCENE);
 
             mnu->addItem(L"Font >",-1,true, true);
-            sub = mnu->getSubMenu(12);
+            sub_menu_counter++;
+            sub = mnu->getSubMenu(sub_menu_counter);
             sub->addItem(L"Dump glyph pages of fonts", DEBUG_FONT_DUMP_GLYPH_PAGE);
             sub->addItem(L"Reload all fonts", DEBUG_FONT_RELOAD);
 
             mnu->addItem(L"Lighting >",-1,true, true);
-            sub = mnu->getSubMenu(13);
+            sub_menu_counter++;
+            sub = mnu->getSubMenu(sub_menu_counter);
             sub->addItem(L"Adjust values (Shift + ~)", DEBUG_VISUAL_VALUES);
             sub->addItem(L"Adjust lights (Ctrl + ~)", DEBUG_ADJUST_LIGHTS);
 
             mnu->addItem(L"FPS >",-1,true, true);
-            sub = mnu->getSubMenu(14);
+            sub_menu_counter++;
+            sub = mnu->getSubMenu(sub_menu_counter);
             sub->addItem(L"Do not limit FPS", DEBUG_THROTTLE_FPS);
             sub->addItem(L"Toggle FPS (F12)", DEBUG_FPS);
 
@@ -1462,7 +1488,7 @@ bool onEvent(const SEvent &event)
 void handleStaticAction(int key, int value, bool control_pressed, bool shift_pressed)
 {
     World* world = World::getWorld();
-    CameraFPS *cam = dynamic_cast<CameraFPS*>(Camera::getActiveCamera());
+    assert (world != nullptr);
 
     if (value)
     {
@@ -1471,178 +1497,114 @@ void handleStaticAction(int key, int value, bool control_pressed, bool shift_pre
             case IRR_KEY_OEM_3:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_ADJUST_LIGHTS);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_VISUAL_VALUES);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_HELP);
-                }
                 break;
             }
             // Function key actions
             case IRR_KEY_F1:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_GUI_CAM_NORMAL);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_ATTACHMENT_BOMB);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_ELECTRO);
-                }
                 break;
             }
             case IRR_KEY_F2:
             {
-                if (control_pressed)
-                {
+                if (control_pressed && !shift_pressed)
                     handleContextMenuAction(DEBUG_GUI_CAM_FREE);
-                }
-                else if (shift_pressed)
-                {
+                else if (shift_pressed && !control_pressed)
                     handleContextMenuAction(DEBUG_ATTACHMENT_ANCHOR);
-                }
+                else if (control_pressed && shift_pressed)
+                    handleContextMenuAction(DEBUG_GUI_FREEZE_CAM_TOGGLE);
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_RUBBERBALL);
-                }
                 break;
             }
             case IRR_KEY_F3:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_GUI_CAM_TOP);
-                }
                 else if (shift_pressed)
-                {
                    handleContextMenuAction(DEBUG_ATTACHMENT_PARACHUTE);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_BOWLING);
-                }
                 break;
             }
             case IRR_KEY_F4:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_GUI_CAM_WHEEL);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_ATTACHMENT_SQUASH);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_BUBBLEGUM);
-                }
                 break;
             }
             case IRR_KEY_F5:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_GUI_CAM_BEHIND_KART);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_ATTACHMENT_PLUNGER);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_CAKE);
-                }
                 break;
             }
             case IRR_KEY_F6:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_GUI_CAM_SIDE_OF_KART);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_ATTACHMENT_EXPLOSION);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_PARACHUTE);
-                }
                 break;
             }
             case IRR_KEY_F7:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_GUI_CAM_INV_SIDE_OF_KART);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_SCRIPT_CONSOLE);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_PLUNGER);
-                }
                 break;
             }
             case IRR_KEY_F8:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_GUI_CAM_FRONT_OF_KART);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_TEXTURE_CONSOLE);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_SWATTER);
-                }
                 break;
             }
             case IRR_KEY_F9:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_VIEW_KART_SLIDER);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_RUN_CUTSCENE);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_SWITCH);
-                }
                 break;
             }
             case IRR_KEY_F10:
             {
                 if (control_pressed)
-                {
                     handleContextMenuAction(DEBUG_POWERUP_SLIDER);
-                }
                 else if (shift_pressed)
-                {
                     handleContextMenuAction(DEBUG_GUI_TOGGLE);
-                }
                 else
-                {
                     handleContextMenuAction(DEBUG_POWERUP_ZIPPER);
-                }
                 break;
             }
             case IRR_KEY_INSERT:
@@ -1700,70 +1662,30 @@ void handleStaticAction(int key, int value, bool control_pressed, bool shift_pre
             kart->flyDown();
             break;
         }
-        // Moving the first person camera
+        // Moving the first person camera. The parameters are the axis,
+        // movement direction (0 to stop), and shift status (for speedup)
         case IRR_KEY_W:
-        {
-            if (cam)
-            {
-                core::vector3df vel(cam->getLinearVelocity());
-                vel.Z = value ? cam->getMaximumVelocity() : 0;
-                cam->setLinearVelocity(vel);
-            }
+            moveFPCamera(DEBUG_MOVE_Z, (value ? 1 : 0), shift_pressed);
             break;
-        }
         case IRR_KEY_S:
-        {
-            if (cam)
-            {
-                core::vector3df vel(cam->getLinearVelocity());
-                vel.Z = value ? -cam->getMaximumVelocity() : 0;
-                cam->setLinearVelocity(vel);
-            }
+            moveFPCamera(DEBUG_MOVE_Z, (value ? -1 : 0), shift_pressed);
             break;
-        }
         case IRR_KEY_D:
-        {
-            if (cam)
-            {
-                core::vector3df vel(cam->getLinearVelocity());
-                vel.X = value ? -cam->getMaximumVelocity() : 0;
-                cam->setLinearVelocity(vel);
-            }
+            moveFPCamera(DEBUG_MOVE_X, (value ? -1 : 0), shift_pressed);
             break;
-        }
         case IRR_KEY_A:
-        {
-            if (cam)
-            {
-                core::vector3df vel(cam->getLinearVelocity());
-                vel.X = value ? cam->getMaximumVelocity() : 0;
-                cam->setLinearVelocity(vel);
-            }
+            moveFPCamera(DEBUG_MOVE_X, (value ? 1 : 0), shift_pressed);
             break;
-        }
         case IRR_KEY_E:
-        {
-            if (cam)
-            {
-                core::vector3df vel(cam->getLinearVelocity());
-                vel.Y = value ? cam->getMaximumVelocity() : 0;
-                cam->setLinearVelocity(vel);
-            }
+            moveFPCamera(DEBUG_MOVE_Y, (value ? 1 : 0), shift_pressed);
             break;
-        }
         case IRR_KEY_Q:
-        {
-            if (cam)
-            {
-                core::vector3df vel(cam->getLinearVelocity());
-                vel.Y = value ? -cam->getMaximumVelocity() : 0;
-                cam->setLinearVelocity(vel);
-            }
+            moveFPCamera(DEBUG_MOVE_Y, (value ? -1 : 0), shift_pressed);
             break;
-        }
         // Rotating the first person camera
         case IRR_KEY_R:
         {
+            CameraFPS *cam = dynamic_cast<CameraFPS*>(Camera::getActiveCamera());
             if (cam)
             {
                 cam->setAngularVelocity(value ?
@@ -1773,6 +1695,7 @@ void handleStaticAction(int key, int value, bool control_pressed, bool shift_pre
         }
         case IRR_KEY_F:
         {
+            CameraFPS *cam = dynamic_cast<CameraFPS*>(Camera::getActiveCamera());
             if (cam)
             {
                 cam->setAngularVelocity(value ?
@@ -1782,7 +1705,49 @@ void handleStaticAction(int key, int value, bool control_pressed, bool shift_pre
         }
         default : break;
     }
-}
+}   // handleStaticAction
+
+// ----------------------------------------------------------------------------
+/** Allows to move (or stop the movement) of the first-person camera.
+ * The move_value parameter controls direction (1 forward, -1 backward, 0 to stop)
+ * */
+void moveFPCamera(DebugMoveCamera axis, int move_value, bool shift_pressed)
+{
+    CameraFPS *cam = dynamic_cast<CameraFPS*>(Camera::getActiveCamera());
+    if (cam)
+    {
+        core::vector3df vel(cam->getLinearVelocity());
+        float cam_speed = (shift_pressed ? 3.0f : 1.0f) * cam->getMaximumVelocity();
+
+        if (axis == DEBUG_MOVE_X)
+            vel.X = cam_speed * move_value;
+        else if (axis == DEBUG_MOVE_Y)
+            vel.Y = cam_speed * move_value;
+        else if (axis == DEBUG_MOVE_Z)
+            vel.Z = cam_speed * move_value;
+
+        // If multiple keys are pressed, only the last one repeat inputs,
+        // so we need some extra code to update all axes based on shift press
+        if      (vel.X > 0.0f) vel.X = cam_speed;
+        else if (vel.X < 0.0f) vel.X = -cam_speed;
+        if      (vel.Y > 0.0f) vel.Y = cam_speed;
+        else if (vel.Y < 0.0f) vel.Y = -cam_speed;
+        if      (vel.Z > 0.0f) vel.Z = cam_speed;
+        else if (vel.Z < 0.0f) vel.Z = -cam_speed;
+
+        cam->setLinearVelocity(vel);
+    }
+}   // moveFPCamera
+
+// ----------------------------------------------------------------------------
+/** Utility function called when setting various debug cameras
+ */
+void setDebugCamera(int kart_num)
+{
+    Camera::changeCamera(0, Camera::CM_TYPE_DEBUG);
+    Camera::getActiveCamera()->setKart(World::getWorld()->getKart(kart_num));
+    irr_driver->showPointer();
+}   // setDebugCamera
 
 // ----------------------------------------------------------------------------
 /** Returns if the debug menu is visible.

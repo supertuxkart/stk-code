@@ -218,9 +218,6 @@ public:
     float m_minimap_ai_icon;
     float m_minimap_player_icon;
 
-    /** The field of view for 1, 2, 3, 4 player split screen. */
-    float m_camera_fov[MAX_PLAYER_COUNT];
-
     float m_cutscene_fov;
 
     unsigned m_max_skinning_bones;
@@ -236,6 +233,8 @@ public:
     std::string m_stk_website_url;
     std::string m_donate_url;
     std::string m_password_reset_url;
+    std::string m_terms_url;
+    std::string m_privacy_url;
     std::string m_assets_download_url;
 
     /* SRV records for stun server lists created */

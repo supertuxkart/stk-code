@@ -8,37 +8,52 @@ For similar reasons, and because some features are vastly more complex than othe
 ## SuperTuxKart Evolution (work in progress)
 
 ### Gameplay
-* In lower difficulty levels, apply a relative decrease to the strength of speed boosts, by Alayan
-* In lower difficulty levels, reduce the nitro consumption rate, by Alayan
 * Add a fifth difficulty level, for more gradation between easiest and hardest, by Alayan
 * Increase the time to reach maximum steering in lower difficulties, by Alayan
 * Reduce the duration and fade-out time of the startup boost, by Alayan
 * Slightly reduce rescue duration, by Alayan
 * Allow braking while accelerating, by Alayan
 * Ensure the AI is bound by the same durations as the player to change steering, by Alayan
-* Make the boosts from ground zippers and zipper powerups distinct, only applying the better one, by Nomagno
-* New multi-level handicap system, by Alayan
+* Make the boosts from ground zippers and zipper powerups distinct (the ground zipper type not giving an off-road bonus), only applying the better one, by Nomagno
+* Use the ground zipper boost type for the startup boost, by Alayan
+* New multi-level handicap system, with 7 handicap levels from 4% penalty to 28% penalty, by Alayan
 * Make handicap usable in single-player, by Alayan
 * Prevent validating laps driving backwards (provided at least two correctly placed checklines), by Alayan
 * Prevent texture slowdown and reverse speed cap from fully multiplying, by Alayan
+* Don't prevent getting a startup boost because of inputs made before the countdown phase, by Alayan
+* Add a new optional 'fire backward' input ('look back + fire' remains supported), by Alayan
+* Reset all speed boosts and remove immunity when a kart is rescued, by Alayan
+* Reduce the speed below which the kart auto-brakes if there is no acceleration input from 5 to 3, by Alayan
+* Make the default lap number of a track depend on difficulty, by Alayan
+* Reduce the default bomb duration from 30s to 20s, by Alayan
+* Allow the bomb to be transferred to any other kart (removing the previous owner exception), but only after a minimum time has elapsed (corresponding to the bomb's growing in size after being attached), by Alayan
+* Make the anchor's initial speed loss less significant and its ongoing effect on acceleration more significant (higher weight and duration), by Alayan
+* Ensure karts don't rescue on top of each other, by Alayan
+* Ensure rescue only position karts on driveable ground, and not too close to an edge, by Alayan
 
 #### Physics
 * Make the restitution curves (used when a kart rebounds on something) smoother and reduce the strength of rebounds at high-speeds, by Alayan
 * Uniformize jumping characteristics of karts (previously, heavier karts would have a much easier time taking off), by Alayan
-* Push karts upright much quicker when only some wheels touch the ground, by Alayan
+* Push karts upright much quicker when only some wheels touch the ground, by Alayan:
+  - Detect whether applying a stabilizing force aligning with gravity would help the flying wheels to touch the ground,
+  - Apply roll correction when the kart is on its left or right side,
+  - Also apply pitch correction when both front wheels or back wheels are flying and the kart is not beginning a jump.
 * Great improvements to the kart-on-kart collision logic, by Alayan:
-- Prevent two colliding karts from locking into each other
-- Make it easier to push another kart and make kart weight more meaningful
-- Help karts keep their direction during and after a collision
+  - Prevent two colliding karts from locking into each other
+  - Make it easier to push another kart and make kart weight more meaningful
+  - Help karts keep their direction during and after a collision
+  - The pushing strength of a kart still affected by the impulse from a previous collision is halved
+* Reduce the steering change rate when a drift is active, by Alayan
+* Prevent the kart falling speed from increasing without limits during long falls, by applying pseudo-air-friction to the vertical component of a flying kart's movement, by Alayan
 
 #### Powerups
 * Rebalance all powerup probabilities, by Alayan:
-- Account for the new powerups
-- Reduce how much karts in average and bad positions attack each other
-- Make it possible to get some powerups by 2
+  - Account for the new powerups
+  - Reduce how much karts in average and bad positions attack each other
+  - Make it possible to get some powerups by 2
 - Avoid basketballs, parachutes, triple zippers with 2 or 3 karts
 * Introduce a restricted randomness system, that seamlessly reduces streaks of good or bad luck, by Alayan
-* Extend the early item timeout to parachute and nitro-hacks, give a zipper instead of a bowling ball, by Alayan
+* Extend the early item timeout to parachutes and nitro-hacks, give a zipper instead of a bowling ball, by Alayan
 * Don't give basketballs if some karts have already finished the race, by Alayan
 * Replace swatters and bowling balls by gums during the early item timeout phase, by Alayan
 * Don't apply the early item timeout in non-racing modes, by Alayan
@@ -50,20 +65,21 @@ For similar reasons, and because some features are vastly more complex than othe
 * Reduce the basketball bouncing intervall and make the transition to fast-bounce mode seamless, by Alayan
 * Prevent basketballs from squashing karts protected by a shield, by Alayan
 * Make cake speed relative to the user's kart speed, by Alayan
-* Make zippers halve the texture slowdown effect, by Alayan
+* Give a 50% off-road bonus to zippers (halving the texture slowdown effect), by Alayan
 * Reduce the max speed boost from the zipper, by Alayan
 * Enable the "shield restrict weapon" mode for the gum shield: using attacking powerups will drop the shield, by Alayan
 * New nitro-hack powerup, by Alayan:
-- It can steal some nitro from karts ahead. The nitro of karts ahead can become negative as a result. If there is no karts ahead, a small amount of nitro is generated and given.
-- It activates a boosted nitro mode, represented by the nitro bar and exhaust turning green instead of blue.
-- It appears at a higher rate for players in front, but it is strongest for players at the back.
+  - It can steal some nitro from karts ahead. The nitro of karts ahead can become negative as a result. If there is no karts ahead, a small amount of nitro is generated and given.
+  - It activates a boosted nitro mode, represented by the nitro bar and exhaust turning green instead of blue.
+  - It appears at a higher rate for players in front, but it is strongest for players at the back.
 * New electro-shield powerup, by Alayan:
-- When active, provides a small top speed boost and a huge acceleration boost.
-- Also acts as a shield against most threats (not ground gums). It gets disabled upon a hit.
+  - When active, provides a small top speed boost and a huge acceleration boost.
+  - Also acts as a shield against most threats (not ground gums). It gets disabled upon a hit.
+  - Gives a 35% off-road bonus (non-cumulative with other such bonuses)
 * New mini-wish powerup, by Alayan:
-- Gives the player a choice between three weaker versions of standard powerups: zipper, bubblegum and cake.
-- The mini-zipper gives less speed, the mini-gum lasts shorter and drops smaller ground gums, the mini-cake is slower and has no area-of-effect.
-- The first press locks the mini-item choice, the second uses it.
+  - Gives the player a choice between three weaker versions of standard powerups: zipper, bubblegum and cake.
+  - The mini-zipper gives less speed, the mini-gum lasts shorter and drops smaller ground gums, the mini-cake is slower and has no area-of-effect.
+  - The first press locks the mini-item choice, the second uses it.
 
 #### On-track items
 * Significantly reduce the nitro and gift box respawn times, by Alayan
@@ -75,57 +91,137 @@ For similar reasons, and because some features are vastly more complex than othe
 * Prevent ground gums from being activated if the kart is simply flying above them, by Alayan
 
 #### Kart characteristics
-* Introduce a new kart class, similar to medium, but with lower speed, better handling and a drift bonus, by Alayan
+* Introduce a new kart class, slightly lighter and slower than medium, but with better handling and a drift bonus, by Alayan
 * Make it more difficult for all kart classes to take curves, and increase the differentiation between kart classes, by Alayan
-* Slightly increase the base maximum speed without boosts, by Alayan
+* Increase the base maximum speed without boosts (from 26.25 to 28 for heavy karts), by Alayan
 * Transfer some of the skidding engine power boost to base power, to make drifting less important for quick acceleration, by Alayan
 * Ensure heavier karts have more total power on first gear for soccer pushing-contests, by Alayan
 * Make the duration of kart explosions depend on kart class, by Alayan
 * Make the speed reduction necessary to remove a parachute depend on kart class, by Alayan
+* Make the anchor's initial speed loss depend on the kart's weight, by Alayan
 * Reduce the turn-radius penalty of active drifting, by Alayan
 * Make the maximum turn-radius during drifting similar for all kart classes, by Alayan
+* Make the minimum turn-radius at low speeds more similar for all kart classes, by Alayan
 * Apply turn-radius limitations to the reverse-gear, by Alayan
-* Give a bigger speed boost from nitro the lighter the kart is, instead of the reverse, by Alayan
-* Reduce the bonus nitro and nitro fadeout durations, by Alayan
+* Rework nitro consumption and boost, by Alayan:
+  - Make it so that the lighter the kart, the bigger the speed boost (previously, heavier karts got a bigger boost but with much higher consumption) and adjust per-class nitro consumption rates in consequence (helping light karts to use all the nitro they collect)
+  - Reduce the bonus duration (full-boost lasting beyond active consumption) and the fade-out duration,
+  - Decrease the base nitro consumption rate,
+  - Reduce the max nitro stockpile from 20 to 15
 * Reduce the speed boost from the first-level (yellow) and second-level (red) drifts, by Alayan
 * Reduce the duration necessary to trigger a second-level (red) drift, by Alayan
-* Introduce a third-level (purple) drift with longer boost and duration, by Alayan
+* Introduce a third-level (purple) drift, by Alayan:
+  - Longer activation time, but higher boost strength and duration
+  - Also provides a 20% off-road bonus (non-cumulative with other such bonuses)
 * Prevent skidding bonuses cumulating during fadeout, by Alayan
 * Prevent kart chassis from colliding into the ground at high speeds, by Alayan
 * Multiply all engine power boosts by a kart-class specific factor, by Alayan
+* Increase turn-radius at a given speed in lower difficulties or with handicap (the turn radius at max speed is still lower than in max difficulty or without handicap), by Alayan
+* Make several adjustments in lower difficulty levels, by Alayan:
+  - Apply a relative decrease to the strength of all speed boosts
+  - Reduce the nitro consumption rate
+  - Increase the time required to accumulate the higher level drift boosts
+  - Make the turn ratio for a given speed slightly worse to keep this aspect of kart classes relevant
+* Make reverse top speed more stable, by Alayan
+
+#### Battle mode
+* Remove the minimum kart number and minimum arena size for spare tire karts, by Alayan
+* Completely rework the spare tire karts spawn logic and parameters in 3 Strikes Battle, making their spawn more reliable and common, by Alayan
+* Increasing the respawn time ratio for item boxes compared to the race time, for a final respawn time of 5s instead of 6s, by Alayan
+
+#### Soccer mode
+* Reset kart state after a goal (nitro and held powerup are preserved), by Ban1p7 and Alayan
+* Use different respawn times for item boxes and nitro compared to racing mode, keeping nitro similar to 1.x and increasing item box respawn time from 2s to 2.5s, by Alayan
+* Keep swatters active after a squash (previously, they would be removed like in battle mode), by Alayan
 
 
 ### General
 * Double physics FPS from 120 to 240, by Alayan
 * Make various things, such as item rotation speed and the minimum nitro burst, independent from physics FPS, by Alayan
 * New powerup audio code, by Alayan:
-- Use a shared pool of audio sources to drastically reduce how many are used, and prevent running out of sources
-- Don't interrupt a kart's powerup sound effect when collecting or using a new powerup
-- Better code organization, avoiding the mixing of gameplay and audio management
+  - Use a shared pool of audio sources to drastically reduce how many are used, and prevent running out of sources
+  - Don't interrupt a kart's powerup sound effect when collecting or using a new powerup
+  - Better code organization, avoiding the mixing of gameplay and audio management
 * Correctly fetch the number of relevant tracks for achievements, by Alayan
 * Add new achievements for the completion of egg hunts, by Alayan
 * Make many more parameters modifiable in configuration files, by Alayan
 * Remove AbstractKart for cleaner code, by Fouks
+* Make checklines taller by default and make their height customizable by track-makers, by Alayan
+* Add kart explosion to the effects supported by scripting, by Alayan
+* Use Evolution-specific locations for the user config, screenshot, replays, cached textures, custom GPs, and addons folders, by Alayan
+* (WIP) Exclude GUI files from server builds, by Alayan and virophagesp
 * A lot of code clean-up, by Alayan
+
+#### Replays
+* Support new attachments, powerups, and purple drifts in replays, by Alayan
+* Replay speed control, by Schrowd:
+  - Allow to speed-up, slowdown, or pause the replay playback at will when it watch-only mode
+  - Ensure that kart animations and animations from the world obey the speed playback setting
 
 ### Graphics
 * Mix skid particles to warn that the next drifting level is almost ready, by Alayan
+* Support for new kart animations, by Alayan:
+  - New dedicated podium animations that are played on GP podiums
+  - False start animation that is played if the player gets a start penalty
+  - Neutral end animation for karts finishing in middle positions, for draw in Soccer or CTF, and for good but not winning positions in FFA
+  - Hurt animation, for a kart that is hit by an explosion
+  - Happy animation, for a kart that successfully hits another kart
+  - Introductory animation in kart selection, played before the main selection loop
+* Allow enabling kart headlights for all karts, by Alayan
+* Keep the nitro light active as long as there is a nitro speed boost, by Alayan
+* Generic support for custom visual variants of kart attachments, by Alayan
+* Add support for attachable library nodes, allowing to load complex visual elements independently from the track, by Alayan:
+  - Load templates for nodes to use as attachable library nodes, which can be copied as needed to create new instances
+  - Decouple animated texture handling from track
+* Allow clearing individual light nodes before the end of the race, by Alayan
+* Remove the animated character option, always enabling such animations, by Alayan
+* Allow library nodes to use conditional visibility (appearing based on scripting functions such as reverse status, difficulty, etc.), by Alayan
+* Improve the swatter visual aiming (always smooth changes without sudden jumps, no tracking of distant karts), by Alayan
+* Increase the point-lights limit from 32 to 128 and improve light selection when the limit is hit, by Alayan
+* Cull lights too far behind the camera plane to be casting light on the scene, by Alayan
+* Other minor enhancements (better display of the bomb's clock handle, reduced visual squashing factor...)
+
+#### Camera
+* Increase the default camera FoV from 80 to 90, by Alayan
+* Make it possible to speed up the free camera, by 211ruben
+* Improve the behavior of the free camera during pauses and movement in multiple axes, and allow it to be locked in position, by Alayan
+* Make splitscreen FoV depend on the main camera FoV setting, accounting for the relative aspect ratio, by Alayan
 
 ### User Interface
-* Update the kart skill displays (speed, etc.) to handle the new kart characteristics and handicap levels, by Alayan
-* Add a drifting skill to the kart skill display, by Alayan
+* Update the kart skill displays, by Alayan:
+  - Handle the new kart characteristics and handicap levels
+  - Many changes to improve the visual scaling of the values
+  - Take into account multiple additional factors for the nitro-efficiency skill
+  - Add a drifting skill
 
 #### In-race UI
 * Support the display of boosted nitro and negative nitro for the Nitro-Hack, by Alayan
 * New speedometer, that can display a maximum speed of up to 55 (up from 40), by Alayan
 * Support the display of wide powerup icons, for the Mini-Wish, by Alayan
+* In Egg Hunt mode, show collected on the minimap, by TuxFan53
+* Do not display the wrong way message for karts moving very slowly, by Alayan
 
+
+### Tracks and modeling
+
+#### Tracks
+* Support for the preliminary version 8 track format, with backward compatibility to versions 6 and 7 preserved, by Alayan
+
+#### Karts
+* Support for the preliminary version 4 kart format, with backward compatibility to versions 2 and 3 preserved, by Alayan
+
+#### Other 3D Art
+* New bomb model, by Sven
+* New swatter model, by Sven
+* New hammer model for Nolok, by Sven
+* Electro-shield animated model, by Sven
 
 ## SuperTuxKart 1.5.1
 
 ### Networking
 * Add TV cameras as a camera option when watching soccer games in spectator mode, by LLS
 * Add a 'help' command for use in server lobbies, by Alayan
+* Update CA certificates used by cURL, by Nutzboi
 
 ### General
 * Many improvements for localization:
@@ -134,12 +230,18 @@ For similar reasons, and because some features are vastly more complex than othe
     * Use context to allow for different translations of the same English string when relevant, by Alayan
     * Full translation support for server answers to chat commands, and greatly improved base English messages, by Alayan
     * Move all URLs out of translatable strings, by Alayan
+    * Make the screenshot notification translatable, by Alayan
     * Minor improvements to some English source strings, by Alayan and others
 * Add optional support for Opus audio files, by Abedegno
 * Support using the command line to set the user-adjustable graphical parameters that were missing as command line options, by Alayan
 * Add a command line option to directly set a graphical preset, by Alayan
 * Sanitize characters that are illegal in file names when using installaddon, by Nutzboi
 * Support calibration offsets for wiimotes, by qduff
+* Avoid waiting on spectators to start games in online servers, by Bcfworld
+* Properly handle Unicode clipboard data on Windows, using SDL2's built-in functions, by Nutzboi
+* Allow the game to parse a list of benchmark replay files from config and to select which one to use at runtime or through the command-line, instead of hardcoding the file name, by Alayan
+* Fix a crash that would happen when changing resolution after having played with seasonal hats on, by Alayan
+* Reduce RAM usage when generating the skybox during track loading, by virophagesp
 * Various code quality improvements and minor bugfixes, by Alayan and others
 
 ### Graphics
@@ -158,6 +260,12 @@ For similar reasons, and because some features are vastly more complex than othe
 * Display more settings in the benchmark end-screen, by Alayan
 * Prevent showing a render resolution factor in UI that's unsupported with the current renderer, by Alayan
 * Improvement to the layout logic for track and kart selection when having many addons, by Alayan
+* On common OSes, hide the OS username when displaying the ghost replay's path, by Fouks
+* Use standard MessageQueue notifications for the screenshot notification, by Alayan
+* If the player selects the 'random kart' option, pre-select it next time rather than whichever kart was randomly picked, by Alexander Klimov
+* Always offer the monitor's refresh rate as an option in the FPS limiter, and slightly update the default limits, by Alayan
+* Display an unlimited number of goals in soccer result UI, with list scrolling if needed, by Alayan
+* Better display of conflicts between keyboard configs: only check conflicts with configs that are enabled, but show every potentially conflicting input, not just the fire input, by Alayan
 * Various minor UI fixes, by Alayan and others
 
 ### Tracks and modeling
@@ -186,9 +294,9 @@ For similar reasons, and because some features are vastly more complex than othe
 ### General
 * Make the game's window resizable in all menu screens, by Benau and CodingJellyfish
 * New benchmark mode, by Alayan:
-- Can be run with a few clicks, allowing to easily test the performance of various settings or to compare different systems
-- Robust performance metrics that better reflect the impact of varying frametimes than Average FPS and 1% Lows.
-- Results are displayed along the active graphics settings, and detailed results can be saved to file
+    * Can be run with a few clicks, allowing to easily test the performance of various settings or to compare different systems
+    * Robust performance metrics that better reflect the impact of varying frametimes than Average FPS and 1% Lows.
+    * Results are displayed along the active graphics settings, and detailed results can be saved to file
 * Add the benchmark mode to commandline options, by ektor5
 * Fix incorrect unlock information in Story Mode after a Grand Prix, by CodingJellyfish
 * Make the progression of audio levels geometrical and increase default steps, allowing to set lower audio levels and better accuracy for low audio levels (especially useful for headphone users), by Alayan
@@ -460,7 +568,6 @@ For similar reasons, and because some features are vastly more complex than othe
 
 ### Race gameplay and physics
 * Random spawn point in local battle mode, by Aleman778
-* Add an option to show everyone's items with the left characters icons, by Fouks
 * Allow to choose the number of AI per team in soccer, by risostk
 * In CTF mode, fix a bug that prevented scoring a point when the team's flag was in its immunity state, by Alayan
 * Fix a bug that could result in the finish time being shown as 0:00:00, by Alayan
@@ -534,6 +641,7 @@ For similar reasons, and because some features are vastly more complex than othe
 * Scale down the lap time indicator next to the kart icons when there are many karts, by riso
 * Limit how long chat and in-race messages can be, by Benau and Alayan
 * Add an option to disable in-race messages only, by Alayan
+* Add an option to show everyone's items with the left characters icons, by Fouks
 
 ### Tracks and modeling
 #### Tracks
@@ -557,13 +665,13 @@ For similar reasons, and because some features are vastly more complex than othe
 * Global rankings by Benau (communication with main server) and Alayan (ranking formula)
 
 ### Race gameplay and physics
-* New game mode Capture the Flag, by Benau (online multiplayer only)
+* New game mode Capture the Flag (online multiplayer only), by Benau
 * New game mode Free for All, by Benau
 * Free for All available in offline mode with AI, by Mrxx99
 * Revised kart characteristics for better balance between light, medium and heavy karts by Alayan
 * Better random item distribution for various numbers of karts, by Alayan and hiker
 * Fix position interpolation causing some incorrect lapline validation, by Auria
-* Fix kart being uncontrollable and hovering when landing on some downward slopes, by hiker
+* Fix kart being uncontrollable and hovering when landing on some downward slopes, by hiker and Alayan
 * Mitigate a physics issue which could send a kart flying on collisions, by hiker
 * Make kart turn radius based on kart class instead of kart model length (which made Adiumy unplayable and caused AI issues), by Alayan
 * Revisited slipstreaming with an easier to obtain boost, especially in curves, but not as strong as in 0.9.3 when the zipper boost was incorrectly activated, by Alayan
@@ -649,8 +757,8 @@ For similar reasons, and because some features are vastly more complex than othe
 
 ## SuperTuxKart 0.9.3 (28. October 2017)
 * Reduced RAM and VRAM usage, reducing load times, by Auria and Benau
-* New mesh format optimized for space and hardware skinning
-* Code refactoring of both render pipeline, by Benau and Elderme
+* New mesh format (SPM) optimized for space and hardware skinning, by Benau
+* Code refactoring of both render pipelines, by Benau and Elderme
 * Physics improvements and various physics bugfixes, by hiker
 * Kart GFX improvements (exhaust and headlight)
 * In-game screen recording powered by libopenglrecorder
@@ -659,7 +767,15 @@ For similar reasons, and because some features are vastly more complex than othe
 * New grand prix win scene
 * Gamepad configuration bugfixes
 * 3 Strikes Battles : added spare tire karts
-* Various improvements (starting boost effect, wall driving fixes, parachutes, GP points, help page for bananas, cannon fixes, colorization shader)
+* Support input and pasting of CJK characters, by Benau
+* Properly display weather effects when looking backwards, by Benau
+* In the addons screen, warn if the Internet connection is disabled, by Alpt
+* Display more info in the race result GUI (best lap time, difficulty and number of laps), by LoadingPleaseWait
+* Allow to reload textures on the fly in artist debug mode, by Benau
+* Greatly improved GP point system, by Alayan
+* Make parachutes less penalizing at low speeds and more penalizing at high speeds, by Alayan
+* Make the duration of parachutes from the parachute powerup depend on kart position, by Alayan
+* Various improvements (starting boost effect, wall driving fixes, help page for bananas, cannon fixes, colorization shader)
 
 ### Tracks and modeling
 #### Karts
@@ -722,6 +838,11 @@ For similar reasons, and because some features are vastly more complex than othe
     * collect online achievements
 * Grand Prix editor, including creation of random GPs 
 * Different kart physics
+* Add support for 'cannons' which can quickly move karts along a pre-determined path, by Auria and hiker
+* Allow to leave unassigned actions when configuring inputs, by shiv05
+* Fix incorrect icon scaling in portrait resolutions, by Flakebi
+* Add a Free Camera (that can be moved independently from karts) for artist debug mode, by Flakebi
+
 
 ### Tracks and modeling
 #### Karts

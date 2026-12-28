@@ -486,12 +486,14 @@ void MultitouchDevice::updateAxisY(float value)
     if (value < -m_deadzone)
     {
         float factor = getSteeringFactor(std::abs(value), m_sensitivity_y);
+        m_controller->action(PA_BRAKE, 0);
         m_controller->action(PA_ACCEL, int(factor * Input::MAX_VALUE));
     }
     else if (value > m_deadzone)
     {
         float factor = getSteeringFactor(std::abs(value), m_sensitivity_y);
         m_controller->action(PA_BRAKE, int(factor * Input::MAX_VALUE));
+        m_controller->action(PA_ACCEL, 0);
     }
     else
     {

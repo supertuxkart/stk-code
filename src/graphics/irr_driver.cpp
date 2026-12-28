@@ -126,7 +126,7 @@
       _IRR_MATERIAL_MAX_TEXTURES_ < 8               || \
       ( !defined(_IRR_COMPILE_WITH_OPENGL_) &&         \
         !defined(SERVER_ONLY)               &&         \
-        !defined(_IRR_COMPILE_WITH_OGLES2_)       ) || \
+        !defined(_IRR_COMPILE_WITH_OGLES_)       ) || \
       !defined(_IRR_COMPILE_WITH_B3D_LOADER_)             )
 #error "Building against an incompatible Irrlicht. Distros, \
 please use the included version."
@@ -418,8 +418,9 @@ void IrrDriver::initDevice()
     core::stringw display_msg;
 
     m_logger_level = irr::ELL_INFORMATION;
-#ifndef __SWITCH__
+#if !defined(SERVER_ONLY) && !defined(__SWITCH__)
     // If --no-graphics option was used, the null device can still be used.
+    // No GUI files in server builds
     if (!GUIEngine::isNoGraphics())
     {
         // This code is only executed once. No need to reload the video
@@ -506,15 +507,13 @@ void IrrDriver::initDevice()
             UserConfigParams::m_gamepad_visualisation);
 
 begin:
-#if !defined(SERVER_ONLY)
         GE::setVideoDriver(NULL);
-#endif
 
         video::E_DRIVER_TYPE driver_created = video::EDT_NULL;
         if (std::string(UserConfigParams::m_render_driver) == "opengl")
         {
-#if defined(USE_GLES2)
-            driver_created = video::EDT_OGLES2;
+#if defined(USE_GLES)
+            driver_created = video::EDT_OGLES;
 #else
             driver_created = video::EDT_OPENGL;
 #endif
@@ -527,7 +526,7 @@ begin:
             std::string(UserConfigParams::m_render_driver) == "directx12")
         {
             driver_created = video::EDT_VULKAN;
-#if defined(WIN32) && !defined(SERVER_ONLY)
+#if defined(WIN32)
             if (std::string(UserConfigParams::m_render_driver) == "directx12")
             {
                 std::string dozen_path = StringUtils::getPath(
@@ -536,7 +535,6 @@ begin:
                     (dozen_path + "\\dzn_icd.json").c_str(), 1);
             }
 #endif
-#ifndef SERVER_ONLY
             GE::getGEConfig()->m_texture_compression =
                 UserConfigParams::m_texture_compression;
             GE::getGEConfig()->m_render_scale =
@@ -545,7 +543,6 @@ begin:
                 UserConfigParams::m_dynamic_lights;
             GE::getGEConfig()->m_ibl =
                 !UserConfigParams::m_degraded_IBL;
-#endif
         }
         else
         {
@@ -556,18 +553,14 @@ begin:
             goto begin;
         }
 
-#ifndef SERVER_ONLY
         GE::getGEConfig()->m_fullscreen_desktop =
             (driver_created == video::EDT_VULKAN &&
             UserConfigParams::m_vulkan_fullscreen_desktop) ||
             UserConfigParams::m_non_ge_fullscreen_desktop;
-#endif
         if (UserConfigParams::m_swap_interval > 1)
             UserConfigParams::m_swap_interval = 1;
 
-#ifndef SERVER_ONLY // No GUI files in server builds
         OptionsScreenVideo::setSSR();
-#endif
         // Try 32 and, upon failure, 24 then 16 bit per pixels
         for (int bits=32; bits>15; bits -=8)
         {
@@ -656,7 +649,7 @@ begin:
             }
         }
     }
-#endif // __SWITCH__
+#endif // !defined(__SWITCH__) && !defined(SERVER_ONLY)
 
     if(!m_device)
     {
@@ -793,7 +786,7 @@ begin:
         (int x, int y, int w, int h, unsigned int f, unsigned int t, void* d)
         { glReadPixels(x, y, w, h, f, t, d); });
 
-#ifndef USE_GLES2
+#ifndef USE_GLES
     ogrRegPBOFunctions([](int n, unsigned int* b) { glGenBuffers(n, b); },
         [](unsigned int t, unsigned int b) { glBindBuffer(t, b); },
         [](unsigned int t, ptrdiff_t s, const void* d, unsigned int u)
@@ -858,7 +851,6 @@ begin:
         Log::warn("irr_driver", "Using the fixed pipeline (old GPU, or "
                                 "shaders disabled in options)");
     }
-#endif
 
     // Only change video driver settings if we are showing graphics
     if (!GUIEngine::isNoGraphics())
@@ -875,6 +867,7 @@ begin:
         m_scene_manager->getParameters()
             ->setAttribute(scene::B3D_LOADER_IGNORE_MIPMAP_FLAG, true);
     } // If showing graphics
+#endif
 
     // Initialize material2D
     video::SMaterial& material2D = m_video_driver->getMaterial2D();
@@ -1003,14 +996,15 @@ void IrrDriver::showPointer()
 }   // showPointer
 
 // --------------------------------------------------------------------------------------------
-void IrrDriver::hidePointer()
+void IrrDriver::hidePointer(bool force)
 {
 #ifndef SERVER_ONLY
     if (GUIEngine::isNoGraphics())
         return;
 
-    // always visible in artist debug mode, to be able to use the context menu
-    if (UserConfigParams::m_artist_debug_mode)
+    // Visible in artist debug mode, to be able to use the context menu
+    // unless the force parameter is passed
+    if (!force && UserConfigParams::m_artist_debug_mode)
     {
         this->getDevice()->getCursorControl()->setVisible(true);
         return;
@@ -1957,10 +1951,11 @@ void IrrDriver::displayFPS()
         {
             fps_string = StringUtils::insertValues
                         (L"FPS: %d/%d/%d - PolyCount: %d Solid, %d Shadows - LightDist: %d\n"
-                          "Complexity %d, Total skinning joints: %d, Ping: %dms",
+                          "Resolution: %d x %d, Complexity %d, Total skinning joints: %d, Ping: %dms",
                         min, fps, max, SP::sp_solid_poly_count,
-                        SP::sp_shadow_poly_count, m_last_light_bucket_distance, irr_driver->getSceneComplexity(),
-                        m_skinning_joint, ping);
+                        SP::sp_shadow_poly_count, m_last_light_bucket_distance,
+                        irr_driver->getActualScreenSize().Width, irr_driver->getActualScreenSize().Height,
+                        irr_driver->getSceneComplexity(), m_skinning_joint, ping);
         }
         else
         {

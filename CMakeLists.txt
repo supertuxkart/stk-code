@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.12...4.0)
 
 # root CMakeLists for the SuperTuxKart project
 project(SuperTuxKart)
-set(PROJECT_VERSION "2.0-git")
+set(PROJECT_VERSION "alpha-git")
 
 add_definitions( -DSUPERTUXKART_VERSION="${PROJECT_VERSION}" )
 
@@ -83,16 +83,16 @@ if (IOS)
     ADD_DEFINITIONS(-DMOBILE_STK)
     ADD_DEFINITIONS(-DIOS_STK)
     set(CMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
-    option(USE_GLES2 "Use OpenGL ES2 renderer" ON)
+    option(USE_GLES "Use OpenGL ES renderer" ON)
 endif()
 
 if((UNIX AND NOT APPLE) AND NOT SERVER_ONLY)
     if((${CMAKE_SYSTEM_PROCESSOR} MATCHES "arm") OR 
        (${CMAKE_SYSTEM_PROCESSOR} MATCHES "aarch64") OR
        (${CMAKE_SYSTEM_PROCESSOR} MATCHES "riscv64"))
-        option(USE_GLES2 "Use OpenGL ES2 renderer" ON)
+        option(USE_GLES "Use OpenGL ES renderer" ON)
     else()
-        option(USE_GLES2 "Use OpenGL ES2 renderer" OFF)
+        option(USE_GLES "Use OpenGL ES renderer" OFF)
     endif()
 
 endif()
@@ -184,10 +184,10 @@ if(WIN32 AND NOT USE_DIRECTX)
     add_definitions(-DNO_IRR_COMPILE_WITH_DIRECT3D_9_)
 endif()
 
-if(USE_GLES2)
-    add_definitions(-DUSE_GLES2)
+if(USE_GLES)
+    add_definitions(-DUSE_GLES)
     if (NOT IOS)
-        add_definitions(-D_IRR_COMPILE_WITH_OGLES2_)
+        add_definitions(-D_IRR_COMPILE_WITH_OGLES_)
     endif()
     add_definitions(-DNO_IRR_COMPILE_WITH_OPENGL_)
 endif()
@@ -298,7 +298,7 @@ if (BUILD_RECORDER)
     find_library(OPENGLRECORDER_LIBRARY NAMES openglrecorder libopenglrecorder PATHS "${PROJECT_SOURCE_DIR}/${DEPENDENCIES}/lib")
     find_path(OPENGLRECORDER_INCLUDEDIR NAMES openglrecorder.h PATHS "${PROJECT_SOURCE_DIR}/${DEPENDENCIES}/include")
     if (NOT OPENGLRECORDER_LIBRARY OR NOT OPENGLRECORDER_INCLUDEDIR)
-        if(PROJECT_VERSION STREQUAL "2.0-git")
+        if(PROJECT_VERSION STREQUAL "alpha-git")
             message(WARNING "libopenglrecorder not found, disabling in-game recorder. "
                 "To use recorder, install libopenglrecorder.")
             set(OPENGLRECORDER_LIBRARY CACHE INTERNAL "")
@@ -472,7 +472,7 @@ if (NOT SERVER_ONLY)
 
     # Freetype
     find_package(Freetype)
-    if(FREETYPE_FOUND)
+    if(FREETYPE_FOUND OR TARGET Freetype::Freetype)
         include_directories(${FREETYPE_INCLUDE_DIRS})
     else()
         message(FATAL_ERROR "Freetype not found. "
@@ -739,6 +739,7 @@ if (USE_SWITCH)
   target_link_libraries(supertuxkart
     ${NX_LIBRARY}
     ${ZLIB_LIBRARY}
+    Freetype::Freetype
     ${FREETYPE_LIBRARIES}
     -logg
     -lvorbis

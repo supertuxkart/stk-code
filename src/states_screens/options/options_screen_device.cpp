@@ -35,6 +35,9 @@
 
 using namespace GUIEngine;
 
+#define ACTION_ROW_PROP 5
+#define KEYBIND_ROW_PROP 7
+
 // ----------------------------------------------------------------------------
 
 OptionsScreenDevice::OptionsScreenDevice() : Screen("options/options_device.stkgui")
@@ -55,8 +58,8 @@ void OptionsScreenDevice::beforeAddingWidget()
     ListWidget* w_list = getWidget<GUIEngine::ListWidget>("actions");
     assert(w_list != NULL);
     w_list->clearColumns();
-    w_list->addColumn(_("Action"), 1);
-    w_list->addColumn(_("Key binding"), 1);
+    w_list->addColumn(_("Action"), ACTION_ROW_PROP);
+    w_list->addColumn(_("Key binding"), KEYBIND_ROW_PROP);
     w_list->setSortable(false);
 }
 
@@ -76,6 +79,10 @@ void OptionsScreenDevice::init()
     ButtonWidget* disable_toggle = getWidget<ButtonWidget>("disable_toggle");
 
     core::stringw label;
+
+    CheckBoxWidget* df = getWidget<CheckBoxWidget>("dedicated_fireback");
+    bool has_dedicated_fireback = m_config->hasDedicatedFireback();
+    df->setState(has_dedicated_fireback);
 
     CheckBoxWidget* ff = getWidget<CheckBoxWidget>("force_feedback");
     ff->setVisible(!m_config->isKeyboard());
@@ -150,11 +157,25 @@ void OptionsScreenDevice::init()
     LabelWidget* label_widget = getWidget<LabelWidget>("title");
     label_widget->setText( m_config->getName().c_str(), false );
 
+    loadList(true /* select list */);
+
+    // Disable deleting or disabling configuration mid-race
+    if (StateManager::get()->getGameState() == GUIEngine::INGAME_MENU)
+    {
+        delete_button->setActive(false);
+        disable_toggle->setActive(false);
+    }
+}   // init
+
+void OptionsScreenDevice::loadList(bool select_list)
+{
     // ---- create list skeleton (right number of items, right internal names)
     //      their actualy contents will be adapted as needed after
 
     ListWidget* actions = getWidget<GUIEngine::ListWidget>("actions");
     assert( actions != NULL );
+
+    actions->clear();
 
     //I18N: Key binding section
     addListItemSubheader(actions, "game_keys_section", _("Game Keys"));
@@ -166,6 +187,8 @@ void OptionsScreenDevice::init()
     addListItem(actions, PA_NITRO);
     addListItem(actions, PA_DRIFT);
     addListItem(actions, PA_LOOK_BACK);
+    if (m_config->hasDedicatedFireback())
+        addListItem(actions, PA_FIRE_BACK);
     addListItem(actions, PA_RESCUE);
     addListItem(actions, PA_PAUSE_RACE);
 
@@ -182,16 +205,12 @@ void OptionsScreenDevice::init()
     updateInputButtons();
 
     // Focus the list and select its first item
-    actions->setFocusForPlayer(PLAYER_ID_GAME_MASTER);
-    actions->setSelectionID(0);
-
-    // Disable deleting or disabling configuration mid-race
-    if (StateManager::get()->getGameState() == GUIEngine::INGAME_MENU)
+    if (select_list)
     {
-        delete_button->setActive(false);
-        disable_toggle->setActive(false);
+        actions->setFocusForPlayer(PLAYER_ID_GAME_MASTER);
+        actions->setSelectionID(0);
     }
-}   // init
+}   // loadList
 
 // -----------------------------------------------------------------------------
 
@@ -200,8 +219,8 @@ void OptionsScreenDevice::addListItemSubheader(GUIEngine::ListWidget* actions,
                                               const core::stringw& text)
 {
     std::vector<GUIEngine::ListWidget::ListCell> row;
-    row.push_back(GUIEngine::ListWidget::ListCell(text, -1, 1, false));
-    row.push_back(GUIEngine::ListWidget::ListCell(L"", -1, 1, false));
+    row.push_back(GUIEngine::ListWidget::ListCell(text, -1, ACTION_ROW_PROP, false));
+    row.push_back(GUIEngine::ListWidget::ListCell(L"", -1, KEYBIND_ROW_PROP, false));
     actions->addItem(id, row);
 }   // addListItemSubheader
 
@@ -212,8 +231,8 @@ void OptionsScreenDevice::addListItem(GUIEngine::ListWidget* actions,
 {
     std::vector<GUIEngine::ListWidget::ListCell> row;
     core::stringw s(KartActionStrings[pa].c_str());
-    row.push_back(GUIEngine::ListWidget::ListCell(s, -1, 1, false));
-    row.push_back(GUIEngine::ListWidget::ListCell(L"", -1, 1, false));
+    row.push_back(GUIEngine::ListWidget::ListCell(s, -1, ACTION_ROW_PROP, false));
+    row.push_back(GUIEngine::ListWidget::ListCell(L"", -1, KEYBIND_ROW_PROP, false));
     actions->addItem(KartActionStrings[pa], row);
 }   // addListItem
 
@@ -246,31 +265,27 @@ void OptionsScreenDevice::updateInputButtons()
 
     //I18N: Key binding name
     renameRow(actions, i++, _("Steer Left"), PA_STEER_LEFT);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Steer Right"), PA_STEER_RIGHT);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Accelerate"), PA_ACCEL);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Brake / Reverse"), PA_BRAKE);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Fire"), PA_FIRE);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Nitro"), PA_NITRO);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Skidding"), PA_DRIFT);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Look Back"), PA_LOOK_BACK);
-
+    if (m_config->hasDedicatedFireback())
+    {
+        //I18N: Key binding name
+        renameRow(actions, i++, _("Fire Back"), PA_FIRE_BACK);
+    }
     //I18N: Key binding name
     renameRow(actions, i++, _("Rescue"), PA_RESCUE);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Pause Game"), PA_PAUSE_RACE);
 
@@ -278,113 +293,24 @@ void OptionsScreenDevice::updateInputButtons()
 
     //I18N: Key binding name
     renameRow(actions, i++, _("Up"), PA_MENU_UP);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Down"), PA_MENU_DOWN);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Left"), PA_MENU_LEFT);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Right"), PA_MENU_RIGHT);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Select"), PA_MENU_SELECT);
-
     //I18N: Key binding name
     renameRow(actions, i++, _("Cancel/Back"), PA_MENU_CANCEL);
 
-
-
+    // menu keys and game keys can overlap, no problem, so we check separately
     bool conflicts_between = false;
     bool conflicts_inside  = false;
-    // ---- make sure there are no binding conflicts
-    // (same key used for two actions)
-    std::set<irr::core::stringw> currently_used_keys;
-    for (PlayerAction action = PA_FIRST_GAME_ACTION;
-         action <= PA_LAST_GAME_ACTION;
-         action=PlayerAction(action+1))
-    {
-        const irr::core::stringw item = m_config->getMappingIdString(action);
-        if (currently_used_keys.find(item) == currently_used_keys.end())
-        {
-            if (item == "none") 
-            {
-                // Use the theme-defined emphasis-color to bring attention to the missing binding
-                actions->emphasisItem(KartActionStrings[action]);
-                continue;
-            }
-            currently_used_keys.insert( item );
-            if (m_config->isKeyboard()
-                && conflictsBetweenKbdConfig(action, PA_FIRST_GAME_ACTION,
-                                             PA_LAST_GAME_ACTION))
-            {
-                conflicts_between = true;
-                actions->markItemBlue (KartActionStrings[action]);
-            }
-        }
-        else
-        {
-            // binding conflict!
-            actions->markItemRed( KartActionStrings[action] );
-
-            // also mark others
-            for (PlayerAction others = PA_FIRST_GAME_ACTION;
-                 others < action; others=PlayerAction(others+1))
-            {
-                const irr::core::stringw others_item =
-                    m_config->getMappingIdString(others);
-                if (others_item == item)
-                {
-                    conflicts_inside = true;
-                    actions->markItemRed( KartActionStrings[others] );
-                }
-            }
-
-            //actions->renameItem( KartActionStrings[action],
-            //                    _("Binding Conflict!") );
-        }
-    }
-
-    // menu keys and game keys can overlap, no problem, so forget game keys
-    // before checking menu keys
-    currently_used_keys.clear();
-    for (PlayerAction action = PA_FIRST_MENU_ACTION;
-         action <= PA_LAST_MENU_ACTION;
-         action=PlayerAction(action+1))
-    {
-        const irr::core::stringw item = m_config->getBindingAsString(action);
-        if (currently_used_keys.find(item) == currently_used_keys.end())
-        {
-            currently_used_keys.insert( item );
-            if (m_config->isKeyboard()
-                && conflictsBetweenKbdConfig(action, PA_FIRST_MENU_ACTION,
-                                             PA_LAST_MENU_ACTION))
-            {
-                conflicts_between = true;
-                actions->markItemBlue (KartActionStrings[action]);
-            }
-        }
-        else   // existing key
-        {
-            // binding conflict!
-            actions->markItemRed( KartActionStrings[action] );
-
-            // also mark others
-            for (PlayerAction others = PA_FIRST_MENU_ACTION;
-                 others < action; others=PlayerAction(others+1))
-            {
-                const irr::core::stringw others_item =
-                    m_config->getBindingAsString(others);
-                if (others_item == item)
-                {
-                    conflicts_inside = true;
-                    actions->markItemRed( KartActionStrings[others] );
-                }
-            }   // for others < action
-
-        }   // if existing key
-    }   // for action <= PA_LAST_MENU_ACTION;
+    checkForConflicts(actions, PA_FIRST_GAME_ACTION, PA_LAST_GAME_ACTION,
+                      &conflicts_between, &conflicts_inside);
+    checkForConflicts(actions, PA_FIRST_MENU_ACTION, PA_LAST_MENU_ACTION,
+                      &conflicts_between, &conflicts_inside);
 
     core::stringw warning;
     if (conflicts_between)
@@ -399,6 +325,60 @@ void OptionsScreenDevice::updateInputButtons()
         MessageQueue::add(MessageQueue::MT_ERROR, warning);
 
 }   // updateInputButtons
+
+// -----------------------------------------------------------------------------
+
+void OptionsScreenDevice::checkForConflicts(GUIEngine::ListWidget* actions,
+    PlayerAction check_first, PlayerAction check_last,
+    bool* conflicts_between, bool* conflicts_inside)
+{
+    std::set<irr::core::stringw> currently_used_keys;
+    // ---- make sure there are no binding conflicts
+    // (same key used for two actions)
+    for (PlayerAction action = check_first;
+         action <= check_last;
+         action=PlayerAction(action+1))
+    {
+        if (!m_config->hasDedicatedFireback() && action == PA_FIRE_BACK)
+            continue;
+    
+        const irr::core::stringw item = m_config->getMappingIdString(action);
+        if (currently_used_keys.find(item) == currently_used_keys.end())
+        {
+            if (item == "none") 
+            {
+                // Use the theme-defined emphasis-color to bring attention to the missing binding
+                actions->emphasisItem(KartActionStrings[action]);
+                continue;
+            }
+            currently_used_keys.insert( item );
+            if (m_config->isKeyboard()
+                && conflictsBetweenKbdConfig(action, check_first, check_last))
+            {
+                *conflicts_between = true;
+                actions->markItemBlue (KartActionStrings[action]);
+            }
+        }
+        else // existing key
+        {
+            // binding conflict!
+            actions->markItemRed( KartActionStrings[action] );
+
+            // also mark others
+            for (PlayerAction others = check_first;
+                 others < action; others=PlayerAction(others+1))
+            {
+                const irr::core::stringw others_item =
+                    m_config->getMappingIdString(others);
+                if (others_item == item)
+                {
+                    *conflicts_inside = true;
+                    actions->markItemRed( KartActionStrings[others] );
+                }
+            } // for others < action
+        } // if existing key
+    } // for action <= check_last
+}   // checkForConflicts
 
 // -----------------------------------------------------------------------------
 
@@ -627,6 +607,13 @@ void OptionsScreenDevice::eventCallback(Widget* widget,
         // Prefill the textbox with the current configuration name
         dialog->getTextField()->setText(the_config->getConfigName());
     }
+    else if (name == "dedicated_fireback")
+    {
+        bool status = getWidget<CheckBoxWidget>("dedicated_fireback")->getState();
+        m_config->setDedicatedFireback(status);
+        input_manager->getDeviceManager()->save();
+        loadList(false /* select list */);
+    }
     else if (name == "force_feedback")
     {
         GamepadConfig* gc = dynamic_cast<GamepadConfig*>(m_config);
@@ -673,8 +660,10 @@ void OptionsScreenDevice::onConfirm()
 }   // onConfirm
 
 // -----------------------------------------------------------------------------
-
-
+/* Mark any key shared with an active config as a conflict (except potentially
+* for the cancel/pause keys). For single-player, extra configs are easily disabled,
+* while for splitscreen this helps to make sure the configs don't clash.
+*/
 bool OptionsScreenDevice::conflictsBetweenKbdConfig(PlayerAction action,
                                                    PlayerAction from,
                                                    PlayerAction to)
@@ -685,13 +674,16 @@ bool OptionsScreenDevice::conflictsBetweenKbdConfig(PlayerAction action,
         KeyboardConfig* other_kbd_config =
             input_manager->getDeviceManager()->getKeyboardConfig(i);
 
-        if (m_config != other_kbd_config  &&
-            other_kbd_config->hasBindingFor(id, from, to)
-            && (other_kbd_config->getBinding(action).getId() != id ||
-                 action == PA_FIRE)                                  )
-        {
+        if ((m_config == other_kbd_config) ||
+            !other_kbd_config->isEnabled())
+            continue;
+
+        // The ability to cancel in menus for additional configs is rather secondary,
+        // so multiple configs may share the same cancel button
+        if (other_kbd_config->hasBindingFor(id, from, to) &&
+            ((action != PA_PAUSE_RACE && action != PA_MENU_CANCEL) ||
+             other_kbd_config->getBinding(action).getId() != id))
             return true;
-        }
     }
     return false;
 }   // conflictsBetweenKbdConfig

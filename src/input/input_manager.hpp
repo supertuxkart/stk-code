@@ -29,6 +29,7 @@
 #include "guiengine/event_handler.hpp"
 #include "input/input.hpp"
 #include "utils/no_copy.hpp"
+#include "states_screens/state_manager.hpp"
 
 #ifndef SERVER_ONLY
 #include <SDL_events.h>
@@ -55,6 +56,9 @@ public:
 
     // to put a delay before a new gamepad axis move is considered in menu
     std::map<int, float> m_gamepads_timer;
+    std::map<int, int> m_gamepads_held_input_id; // the id of the button/axis
+    std::map<int, int> m_gamepads_held_value;
+    std::map<int, Input::InputType> m_gamepads_held_type; // button or axis
 
 private:
 
@@ -77,6 +81,10 @@ private:
     void   handleStaticAction(int id0, int value);
     void   inputSensing(Input::InputType type, int deviceID, int btnID,
                         Input::AxisDirection axisDirection,  int value);
+    void   passActionToController(Input::InputType type,
+                                  StateManager::ActivePlayer* player,
+                                  PlayerAction action, int value,
+                                  bool lookback_to_fireback);
 
 #ifndef SERVER_ONLY
     std::map<int, std::unique_ptr<SDLController> > m_sdl_controller;

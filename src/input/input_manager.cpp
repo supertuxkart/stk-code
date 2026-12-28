@@ -52,7 +52,6 @@
 #ifdef MOBILE_STK
 #include "states_screens/race_gui_multitouch.hpp"
 #endif
-#include "states_screens/state_manager.hpp"
 #include "utils/debug.hpp"
 #include "utils/string_utils.hpp"
 #include "utils/translation.hpp"
@@ -187,8 +186,11 @@ void InputManager::handleJoystick(SDL_Event& event)
         }
         case SDL_JOYDEVICEREMOVED:
         {
-            m_gamepads_timer.erase(
-                m_sdl_controller.at(event.jdevice.which)->getInstanceID());
+            int deviceID = m_sdl_controller.at(event.jdevice.which)->getInstanceID();
+            m_gamepads_timer.erase(deviceID);
+            m_gamepads_held_input_id.erase(deviceID);
+            m_gamepads_held_value.erase(deviceID);
+            m_gamepads_held_type.erase(deviceID);
             m_sdl_controller.erase(event.jdevice.which);
             break;
         }
@@ -253,9 +255,17 @@ void InputManager::update(float dt)
     {
         it->second -= dt;
         if (it->second < 0)
-            it = m_gamepads_timer.erase(it);
+        {
+            // If holding a stick active in a menu, we generate new inputs
+            dispatchInput(m_gamepads_held_type[it->first], it->first /* device ID */,
+                          m_gamepads_held_input_id[it->first], Input::AD_NEUTRAL,
+                          m_gamepads_held_value[it->first]);
+            m_gamepads_timer[it->first] = 0.1f;
+        }
         else
+        {
             it++;
+        }
     }
 
 #ifndef SERVER_ONLY
@@ -611,6 +621,18 @@ void InputManager::dispatchInput(Input::InputType type, int deviceID,
     if (!irr_driver->getDevice()->getEventReceiver())
         return;
 
+    // Reset the timer when the axis which triggered the timer is released
+    if (abs(value) < Input::MAX_VALUE * 2 / 3 &&
+        m_gamepads_timer.find(deviceID) != m_gamepads_timer.end() &&
+        type   == m_gamepads_held_type[deviceID] &&
+        button == m_gamepads_held_input_id[deviceID])
+    {
+        m_gamepads_timer.erase(deviceID);
+        m_gamepads_held_input_id.erase(deviceID);
+        m_gamepads_held_value.erase(deviceID);
+        m_gamepads_held_type.erase(deviceID);
+    }
+
     // Act different in input sensing mode.
     if (m_mode == INPUT_SENSE_KEYBOARD ||
         m_mode == INPUT_SENSE_GAMEPAD)
@@ -643,10 +665,10 @@ void InputManager::dispatchInput(Input::InputType type, int deviceID,
 
     StateManager::ActivePlayer*   player = NULL;
     PlayerAction    action;
-    bool action_found = m_device_manager->translateInput(type, deviceID,
-                                                         button, axisDirection,
-                                                         &value, m_mode,
-                                                         &player, &action);
+    bool lookback_to_fireback;
+    bool action_found = m_device_manager->translateInput(type, deviceID, button, axisDirection,
+                                                         &value, m_mode, &player, &action,
+                                                         &lookback_to_fireback);
 
     // in menus, some keyboard keys are standard (before each player selected
     // their device). So if a key could not be mapped to any known binding,
@@ -812,40 +834,11 @@ void InputManager::dispatchInput(Input::InputType type, int deviceID,
              !GUIEngine::ScreenKeyboard::isActive()                &&
              !RaceManager::get()->isWatchingReplay() && !is_nw_spectator)
         {
+            // Prevent null pointer crash
             if (player == NULL)
-            {
-                // Prevent null pointer crash
                 return;
-            }
 
-            // Find the corresponding PlayerKart from our ActivePlayer instance
-            Kart* pk = player->getKart();
-
-            if (pk == NULL)
-            {
-                Log::error("InputManager::dispatchInput", "Trying to process "
-                    "action for an unknown player");
-                return;
-            }
-
-            Controller* controller = pk->getController();
-            if (controller != NULL) controller->action(action, abs(value));
-#ifdef MOBILE_STK
-            if (type == Input::IT_STICKBUTTON || type == Input::IT_STICKMOTION)
-            {
-                if (UserConfigParams::m_multitouch_draw_gui &&
-                    irr_driver->getDevice()->isAccelerometerAvailable() &&
-                    World::getWorld() && World::getWorld()->getRaceGUI() &&
-                    World::getWorld()->getRaceGUI()->getMultitouchGUI() &&
-                    !World::getWorld()->getRaceGUI()->getMultitouchGUI()->isSpectatorMode() &&
-                    UserConfigParams::m_multitouch_controls != MULTITOUCH_CONTROLS_STEERING_WHEEL)
-                {
-                    // Disable accelerometer or gyroscope control if gamepad events trigger, see #4705
-                    UserConfigParams::m_multitouch_controls = MULTITOUCH_CONTROLS_STEERING_WHEEL;
-                    World::getWorld()->getRaceGUI()->recreateGUI();
-                }
-            }
-#endif
+            passActionToController(type, player, action, value, lookback_to_fireback);
         }
         else if (RaceManager::get() &&
             RaceManager::get()->isWatchingReplay() && !GUIEngine::ModalDialog::isADialogActive() &&
@@ -858,10 +851,6 @@ void InputManager::dispatchInput(Input::InputType type, int deviceID,
         // ... when in menus
         else
         {
-            // reset timer when released
-            if (abs(value) == 0 && type == Input::IT_STICKMOTION)
-                m_gamepads_timer.erase(deviceID);
-
             // When in master-only mode, we can safely assume that players
             // are set up, contrarly to early menus where we accept every
             // input because players are not set-up yet
@@ -887,45 +876,55 @@ void InputManager::dispatchInput(Input::InputType type, int deviceID,
             }
 
             // menu input
-            if (m_gamepads_timer.find(deviceID) == m_gamepads_timer.end())
+
+            // Throttle gamepad stick inputs
+            if (type == Input::IT_STICKMOTION &&
+                m_gamepads_timer.find(deviceID) != m_gamepads_timer.end() &&
+                m_gamepads_timer[deviceID] > 0.0f)
             {
-                if (type == Input::IT_STICKMOTION &&
-                    abs(value) > Input::MAX_VALUE * 2 / 3)
-                {
-                    m_gamepads_timer[deviceID] = 0.25f;
-                }
-
-                if (is_nw_spectator)
-                {
-                    cl->changeSpectateTarget(action, abs(value), type);
-                    return;
-                }
-
-                // player may be NULL in early menus, before player setup has
-                // been performed
-                int playerID = (player == NULL ? 0 : player->getID());
-
-                // If only the master player can act, and this player is not
-                // the master, ignore his input
-                if (m_device_manager->getAssignMode() == ASSIGN &&
-                    m_master_player_only &&
-                    playerID != PLAYER_ID_GAME_MASTER)
-                {
-                    //I18N: message shown when a player that isn't game master
-                    //I18N: tries to modify options that only the game master
-                    //I18N: is allowed to
-                    GUIEngine::showMessage(
-                        _("Only the Game Master may act at this point!"));
-                    return;
-                }
-
-                // all is good, pass the translated input event on to the
-                // event handler
-                GUIEngine::EventHandler::get()
-                    ->processGUIAction(action, deviceID, abs(value), type,
-                                       playerID);
+                return;
             }
-        }
+
+            bool is_nav_action = action == PA_MENU_DOWN || action == PA_MENU_UP ||
+                                 action == PA_MENU_LEFT || action == PA_MENU_RIGHT;
+
+            if ((type == Input::IT_STICKMOTION && abs(value) > Input::MAX_VALUE * 2 / 3) ||
+                (type == Input::IT_STICKBUTTON && is_nav_action))
+            {
+                m_gamepads_timer[deviceID] = 0.2f;
+                m_gamepads_held_input_id[deviceID] = button;
+                m_gamepads_held_value[deviceID] = value;
+                m_gamepads_held_type[deviceID] = type;
+            }
+
+            if (is_nw_spectator)
+            {
+                cl->changeSpectateTarget(action, abs(value), type);
+                return;
+            }
+
+            // player may be NULL in early menus, before player setup has
+            // been performed
+            int playerID = (player == NULL ? 0 : player->getID());
+
+            // If only the master player can act, and this player is not
+            // the master, ignore his input
+            if (m_device_manager->getAssignMode() == ASSIGN &&
+                m_master_player_only && playerID != PLAYER_ID_GAME_MASTER)
+            {
+                //I18N: message shown when a player that isn't game master
+                //I18N: tries to modify options that only the game master
+                //I18N: is allowed to
+                GUIEngine::showMessage(
+                    _("Only the Game Master may act at this point!"));
+                return;
+            }
+
+            // all is good, pass the translated input event on to the
+            // event handler
+            GUIEngine::EventHandler::get()
+                ->processGUIAction(action, deviceID, abs(value), type, playerID);
+        } // When in menus
     }
     else if (type == Input::IT_KEYBOARD)
     {
@@ -933,7 +932,56 @@ void InputManager::dispatchInput(Input::InputType type, int deviceID,
         // Check static bindings...
         handleStaticAction( button, value );
     }
-}   // input
+}   // dispatchInput
+
+
+//-----------------------------------------------------------------------------
+void InputManager::passActionToController(Input::InputType type,
+                                          StateManager::ActivePlayer* player,
+                                          PlayerAction action, int value,
+                                          bool lookback_to_fireback)
+{
+    // Find the corresponding PlayerKart from our ActivePlayer instance
+    Kart* pk = player->getKart();
+
+    if (pk == NULL)
+    {
+        Log::error("InputManager::dispatchInput", "Trying to process "
+            "action for an unknown player");
+        return;
+    }
+
+    Controller* controller = pk->getController();
+    if (controller != NULL)
+    {
+        if (action == PA_FIRE_BACK && lookback_to_fireback)
+            return; // ignore the fire back button if disabled
+
+        controller->action(action, abs(value));
+        // When firing back, we trigger two actions:
+        // a normal fire action and a fireback action.
+        if (lookback_to_fireback && action == PA_FIRE && controller->isLookingBack())
+            controller->action(PA_FIRE_BACK, abs(value));
+        else if (action == PA_FIRE_BACK)
+            controller->action(PA_FIRE, abs(value));
+    }
+#ifdef MOBILE_STK
+    // Disable accelerometer or gyroscope control if gamepad events trigger, see #4705
+    if (type == Input::IT_STICKBUTTON || type == Input::IT_STICKMOTION)
+    {
+        if (UserConfigParams::m_multitouch_draw_gui &&
+            irr_driver->getDevice()->isAccelerometerAvailable() &&
+            World::getWorld() && World::getWorld()->getRaceGUI() &&
+            World::getWorld()->getRaceGUI()->getMultitouchGUI() &&
+            !World::getWorld()->getRaceGUI()->getMultitouchGUI()->isSpectatorMode() &&
+            UserConfigParams::m_multitouch_controls != MULTITOUCH_CONTROLS_STEERING_WHEEL)
+        {
+            UserConfigParams::m_multitouch_controls = MULTITOUCH_CONTROLS_STEERING_WHEEL;
+            World::getWorld()->getRaceGUI()->recreateGUI();
+        }
+    }
+#endif
+}   // passActionToController
 
 //-----------------------------------------------------------------------------
 
@@ -977,6 +1025,7 @@ EventPropagation InputManager::input(const SEvent& event)
         {
             if (!event.JoystickEvent.IsAxisChanged(axis_id))
                 continue;
+
             int value = event.JoystickEvent.Axis[axis_id];
 
             if (UserConfigParams::m_gamepad_debug)
@@ -993,11 +1042,9 @@ EventPropagation InputManager::input(const SEvent& event)
         GamePadDevice* gp =
             getDeviceManager()->getGamePadFromIrrID(event.JoystickEvent.Joystick);
 
-        if (gp == NULL)
-        {
-            // Prevent null pointer crash
+        // Prevent a null pointer crash
+        if (gp == NULL)            
             return EVENT_BLOCK;
-        }
 
         for(int i=0; i<gp->getNumberOfButtons(); i++)
         {
@@ -1154,11 +1201,12 @@ EventPropagation InputManager::input(const SEvent& event)
                     cam->applyMouseMovement(mouse_x, mouse_y);
 
                     // Reset mouse position to the middle of the screen when
-                    // the mouse is far away
-                    if (event.MouseInput.X < mid_x / 2 ||
+                    // the mouse is far away and the free camera is not frozen
+                    if (!cam->isFrozen() &&
+                        (event.MouseInput.X < mid_x / 2 ||
                         event.MouseInput.X > (mid_x + mid_x / 2) ||
                         event.MouseInput.Y < mid_y / 2 ||
-                        event.MouseInput.Y > (mid_y + mid_y / 2))
+                        event.MouseInput.Y > (mid_y + mid_y / 2)))
                     {
                         irr_driver->getDevice()->getCursorControl()->setPosition(mid_x, mid_y);
                         m_mouse_val_x = mid_x;

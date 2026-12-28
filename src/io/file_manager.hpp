@@ -124,11 +124,9 @@ private:
                                const std::string& fname) const;
     io::path          createAbsoluteFilename(const std::string &f);
     void              checkAndCreateConfigDir();
-    void              checkAndCreateAddonsDir();
-    void              checkAndCreateScreenshotDir();
-    void              checkAndCreateReplayDir();
-    void              checkAndCreateCachedTexturesDir();
-    void              checkAndCreateGPDir();
+    std::string       checkAndCreateGenericSharedDir(std::string shared_folder_name,
+                                                     bool cache_dir = false);
+    void              checkAndCreateAddonsDir(bool capitalize);
     void              discoverPaths();
     void              addAssetsSearchPath();
     void              resetSubdir();
@@ -156,6 +154,7 @@ public:
     std::string       getCachedTexturesDir() const;
     std::string       getGPDir() const;
     std::string       getStdoutDir() const;
+    static std::string obfuscateUsername(const std::string &path);
     bool              checkAndCreateDirectory(const std::string &path);
     bool              checkAndCreateDirectoryP(const std::string &path);
     const std::string &getAddonsDir() const;

@@ -70,7 +70,8 @@ void AttachableLibraryManager::loadLibraryNode(const std::string& folder_name,
     }
 
     m_attachable_lib_nodes[identifier] = irr_driver->getSceneManager()->addEmptySceneNode();
-
+    m_attachable_lib_nodes[identifier]->setVisible(false);
+    
     XMLNode* libroot;
     // During reloads, the folder map is preserved but the attachable nodes aren't
     if (m_folder_map.count(identifier) == 0)
@@ -95,8 +96,10 @@ void AttachableLibraryManager::loadLibraryNode(const std::string& folder_name,
     file_manager->pushTextureSearchPath(lib_path + "/", unique_path);
     file_manager->pushModelSearchPath(lib_path);
     material_manager->pushTempMaterial(lib_path + "/materials.xml");
+#ifndef SERVER_ONLY
     if (CVS->isGLSL())
         SP::SPShaderManager::get()->loadSPShaders(lib_path);
+#endif
 
     // based on Track::loadObjects
     unsigned int node_count = libroot->getNumNodes();
@@ -106,16 +109,8 @@ void AttachableLibraryManager::loadLibraryNode(const std::string& folder_name,
         const XMLNode *xml_node = libroot->getNode(i);
         const std::string name = xml_node->getName();
 
-        if (name == "object" || name == "library")
-        {
-            add(*xml_node, identifier);
-        }
-        else if (name == "particle-emitter" &&
-                 UserConfigParams::m_particles_effects > 1)
-        {
-            add(*xml_node, identifier);
-        }
-        else if (name == "light")
+        if (name == "object" || name == "library" ||
+            name == "light"  || name == "particle-emitter")
         {
             add(*xml_node, identifier);
         }

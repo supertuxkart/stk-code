@@ -70,7 +70,6 @@
 #include "physics/triangle_mesh.hpp"
 #include "scriptengine/script_engine.hpp"
 #include "tracks/arena_graph.hpp"
-#include "tracks/bezier_curve.hpp"
 #include "tracks/check_manager.hpp"
 #include "tracks/check_structure.hpp"
 #include "tracks/drive_graph.hpp"
@@ -628,9 +627,6 @@ void Track::loadTrackInfo()
     }
 
     if(m_groups.size()==0) m_groups.push_back(FavoriteStatus::DEFAULT_FAVORITE_GROUP_NAME);
-    const XMLNode *xml_node = root->getNode("curves");
-
-    if(xml_node) loadCurves(*xml_node);
 
     // Set the correct paths
     if (m_screenshot.length() > 0)
@@ -656,31 +652,19 @@ void Track::loadTrackInfo()
         delete easter;
     }
 
-    if(file_manager->fileExists(m_root+"navmesh.xml") && !m_dont_load_navmesh)
+    if (file_manager->fileExists(m_root+"navmesh.xml") && !m_dont_load_navmesh)
+    {
         m_has_navmesh = true;
+    }
     else if ( (m_is_arena || m_is_soccer) && !m_dont_load_navmesh)
     {
         Log::warn("Track", "NavMesh is not found for arena %s, "
                   "disable AI for it.", m_name.c_str());
     }
+    // FIXME - Fetch the limit from config
     if (m_is_soccer)
-    {
-        // Currently only max eight players in soccer mode
         m_max_arena_players = 8;
-    }
 }   // loadTrackInfo
-
-//-----------------------------------------------------------------------------
-/** Loads all curves from the XML node.
- */
-void Track::loadCurves(const XMLNode &node)
-{
-    for(unsigned int i=0; i<node.getNumNodes(); i++)
-    {
-        const XMLNode *curve = node.getNode(i);
-        m_all_curves.push_back(new BezierCurve(*curve));
-    }   // for i<node.getNumNodes
-}   // loadCurves
 
 //-----------------------------------------------------------------------------
 /** Loads all music information for the specified files (which is taken from
@@ -1299,19 +1283,16 @@ bool Track::loadMainTrack(const XMLNode &root)
                    "Main track model '%s' in '%s' not found, aborting.",
                    track_node->getName().c_str(), model_name.c_str());
     }
+
+    scene::ISceneNode* scene_node = NULL;
+    scene::IMesh* tangent_mesh = NULL;
+#ifndef SERVER_ONLY
     scene::IAnimatedMesh* an_mesh = dynamic_cast<scene::IAnimatedMesh*>(mesh);
     bool ge_spm = false;
     if (an_mesh && an_mesh->getMeshType() == scene::EAMT_SPM)
         ge_spm = true;
-
-    scene::ISceneNode* scene_node = NULL;
-    scene::IMesh* tangent_mesh = NULL;
-#ifdef SERVER_ONLY
-    if (false)
-#else
     if (m_version < 7 && !CVS->isGLSL() && !GUIEngine::isNoGraphics() &&
         !ge_spm)
-#endif
     {
         // The mesh as returned does not have all mesh buffers with the same
         // texture combined. This can result in a _HUGE_ overhead. E.g. instead
@@ -1330,6 +1311,7 @@ bool Track::loadMainTrack(const XMLNode &root)
         irr_driver->removeMeshFromCache(mesh);
     }
     else
+#endif
     {
         // SPM does the combine for you
         tangent_mesh = mesh;
@@ -1941,13 +1923,9 @@ void Track::loadTrackModel(bool reverse_track, unsigned int mode_id)
             const XMLNode *node = root->getNode(i);
             const std::string &name = node->getName();
             if (name == "red-flag")
-            {
                 m_red_flag.setOrigin(flagCommand(node));
-            }
             else if (name == "blue-flag")
-            {
                 m_blue_flag.setOrigin(flagCommand(node));
-            }
         }   // for i<root->getNumNodes()
     }
     main_loop->renderGUI(3320);
@@ -2465,10 +2443,6 @@ void Track::loadObjects(const XMLNode* root, const std::string& path,
         {
             // handled above
         }
-        else if (name == "instancing")
-        {
-            // TODO: eventually remove, this is now automatic
-        }
         else if (name == "subtitles")
         {
             std::vector<XMLNode*> subtitles;
@@ -2714,8 +2688,7 @@ void Track::itemCommand(const XMLNode *node)
     node->get("drop", &drop);
 
     // Some modes (e.g. time trial) don't have any bonus boxes
-    if(type==Item::ITEM_BONUS_BOX &&
-       !World::getWorld()->haveBonusBoxes())
+    if(type==Item::ITEM_BONUS_BOX && !World::getWorld()->haveBonusBoxes())
         return;
 
     // Only do easter eggs in easter egg mode.
