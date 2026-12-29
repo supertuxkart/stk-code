@@ -97,7 +97,20 @@ std::shared_ptr<ProtocolManager> ProtocolManager::createInstance()
                     }
                     auto gp = GameProtocol::lock();
                     if (gp)
-                        gp->notifyEventAsynchronous(event_top);
+                    {
+                        try
+                        {
+                            gp->notifyEventAsynchronous(event_top);
+                        }
+                        catch (std::exception& e)
+                        {
+                            const std::string& name =
+                                event_top->getPeer()->getAddress().toString();
+                            Log::error("ProtocolManager",
+                                "Game event error from %s: %s",
+                                name.c_str(), e.what());
+                        }
+                    }
                     delete event_top;
                 }
             });
