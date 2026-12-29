@@ -282,7 +282,8 @@ bool CZipReader::scanZipHeader(bool ignoreGPBits)
 	entry.Offset = 0;
 	memset(&entry.header, 0, sizeof(SZIPFileHeader));
 
-	File->read(&entry.header, sizeof(SZIPFileHeader));
+	if (File->read(&entry.header, sizeof(SZIPFileHeader)) != sizeof(SZIPFileHeader))
+		return false;
 
 #ifdef __BIG_ENDIAN__
 		entry.header.Sig = os::Byteswap::byteswap(entry.header.Sig);
@@ -301,10 +302,19 @@ bool CZipReader::scanZipHeader(bool ignoreGPBits)
 	if (entry.header.Sig != 0x04034b50)
 		return false; // local file headers end here.
 
+	if (File->getPos() > File->getSize() ||
+		(long)entry.header.FilenameLength + entry.header.ExtraFieldLength >
+			File->getSize() - File->getPos())
+		return false;
+
 	// read filename
 	{
 		c8 *tmp = new c8 [ entry.header.FilenameLength + 2 ];
-		File->read(tmp, entry.header.FilenameLength);
+		if (File->read(tmp, entry.header.FilenameLength) != entry.header.FilenameLength)
+		{
+			delete [] tmp;
+			return false;
+		}
 		tmp[entry.header.FilenameLength] = 0;
 		ZipFileName = tmp;
 		delete [] tmp;
@@ -387,7 +397,8 @@ bool CZipReader::scanCentralDirectoryHeader()
 {
 	io::path ZipFileName = "";
 	SZIPFileCentralDirFileHeader entry;
-	File->read(&entry, sizeof(SZIPFileCentralDirFileHeader));
+	if (File->read(&entry, sizeof(SZIPFileCentralDirFileHeader)) != sizeof(SZIPFileCentralDirFileHeader))
+		return false;
 
 #ifdef __BIG_ENDIAN__
 	entry.Sig = os::Byteswap::byteswap(entry.Sig);
@@ -414,7 +425,8 @@ bool CZipReader::scanCentralDirectoryHeader()
 
 	const long pos = File->getPos();
 	File->seek(entry.RelativeOffsetOfLocalHeader);
-	scanZipHeader(true);
+	if (!scanZipHeader(true))
+		return false;
 	File->seek(pos+entry.FilenameLength+entry.ExtraFieldLength+entry.FileCommentLength);
 	FileInfo.getLast().header.DataDescriptor.CompressedSize=entry.CompressedSize;
 	FileInfo.getLast().header.DataDescriptor.UncompressedSize=entry.UncompressedSize;
