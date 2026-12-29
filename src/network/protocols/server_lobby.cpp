@@ -2862,7 +2862,16 @@ void ServerLobby::handleUnencryptedConnection(std::shared_ptr<STKPeer> peer,
         else if (name.size() > 30)
             name = name.subString(0, 30);
         float default_kart_color = data.getFloat();
-        HandicapLevel handicap = (HandicapLevel)data.getUInt8();
+        uint8_t handicap_id = data.getUInt8();
+        if (handicap_id >= HANDICAP_COUNT)
+        {
+            Log::warn("ServerLobby", "Invalid handicap %d in connection request.",
+                handicap_id);
+            peer->cleanPlayerProfiles();
+            peer->reset();
+            return;
+        }
+        HandicapLevel handicap = (HandicapLevel)handicap_id;
         auto player = std::make_shared<NetworkPlayerProfile>
             (peer, i == 0 && !online_name.empty() && !peer->isAIPeer() ?
             online_name : name,
