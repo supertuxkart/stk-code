@@ -78,7 +78,7 @@ using namespace irr;
 RaceGUI::RaceGUI()
 {
     m_enabled = true;
-    
+
     if (UserConfigParams::m_artist_debug_mode && UserConfigParams::m_hide_gui)
         m_enabled = false;
 
@@ -86,13 +86,13 @@ RaceGUI::RaceGUI()
     bool multitouch_enabled = (UserConfigParams::m_multitouch_active == 1 &&
                                irr_driver->getDevice()->supportsTouchDevice()) ||
                                UserConfigParams::m_multitouch_active > 1;
-    
+
     if (multitouch_enabled && UserConfigParams::m_multitouch_draw_gui &&
         RaceManager::get()->getNumLocalPlayers() == 1)
     {
         m_multitouch_gui = new RaceGUIMultitouch(this);
     }
-    
+
     calculateMinimapSize();
 
     m_is_tutorial = (RaceManager::get()->getTrackName() == "tutorial");
@@ -202,25 +202,25 @@ void RaceGUI::calculateMinimapSize()
                              irr_driver->getFrameSize().Width) / 480.0f;
     const float map_size = UserConfigParams::m_minimap_size * map_size_splitscreen;
     const float top_margin = 3.5f * m_font_height;
-    
+
     // Check if we have enough space for minimap when touch steering is enabled
     if (m_multitouch_gui != NULL  && !m_multitouch_gui->isSpectatorMode())
     {
         const float map_bottom = (float)(irr_driver->getActualScreenSize().Height -
                                          m_multitouch_gui->getHeight());
-        
+
         if ((map_size + 20.0f) * scaling > map_bottom - top_margin)
         {
             scaling = (map_bottom - top_margin) / (map_size + 20.0f);
         }
-        
+
         // Use some reasonable minimum scale, because minimap size can be
         // changed during the race
         scaling = std::max(scaling,
                            irr_driver->getActualScreenSize().Height * 0.15f /
                            (map_size + 20.0f));
     }
-    
+
     // Marker texture has to be power-of-two for (old) OpenGL compliance
     //m_marker_rendered_size  =  2 << ((int) ceil(1.0 + log(32.0 * scaling)));
     m_minimap_ai_size       = (int)(UserConfigParams::m_minimap_ai_icon_size * scaling);
@@ -371,7 +371,7 @@ void RaceGUI::renderPlayerView(const Camera *camera, float dt)
     if (!m_enabled) return;
 
     RaceGUIBase::renderPlayerView(camera, dt);
-    
+
     const core::recti &viewport = camera->getViewport();
 
     core::vector2df scaling = camera->getScaling();
@@ -396,7 +396,7 @@ void RaceGUI::renderPlayerView(const Camera *camera, float dt)
         scaling.Y *= 1.35f * float(viewport.getHeight()) / float(irr_driver->getActualScreenSize().Height);
     }
 
-    
+
     drawAllMessages(kart, viewport, scaling);
 
     if(!World::getWorld()->isRacePhase()) return;
@@ -518,7 +518,7 @@ void RaceGUI::drawLiveDifference()
     float live_difference = linearworld->getLiveTimeDifference();
 
     int timer_width = m_small_precise_timer_width;
-    
+
     // 59.9995 is the smallest number of seconds that could get rounded to 1 minute
     // when rounding at the closest ms
     if (fabsf(live_difference) >= 59.9995f)
@@ -644,11 +644,11 @@ void RaceGUI::drawGlobalMiniMap()
     //TODO : exception for some game modes ? Another option "Hidden in race, shown in battle ?"
     if (UserConfigParams::m_minimap_display == 2) /*map hidden*/
         return;
-    
+
     if (m_multitouch_gui != NULL && !m_multitouch_gui->isSpectatorMode())
     {
         float max_scale = 1.3f;
-                                                      
+
         if (UserConfigParams::m_multitouch_scale > max_scale)
             return;
     }
@@ -822,16 +822,16 @@ void RaceGUI::drawGlobalMiniMap()
                                  lower_y   -(int)(draw_at.getY()-marker_half_size));
 
         bool has_teams = (ctf_world || soccer_world);
-        
+
         // Highlight the player icons with some background image.
         if ((has_teams || is_local) && m_icons_frame != NULL)
         {
             video::SColor color = kart->getKartProperties()->getColor();
-            
+
             if (has_teams)
             {
                 KartTeam team = world->getKartTeam(kart->getWorldKartId());
-                
+
                 if (team == KART_TEAM_RED)
                 {
                     color = video::SColor(255, 200, 0, 0);
@@ -841,7 +841,7 @@ void RaceGUI::drawGlobalMiniMap()
                     color = video::SColor(255, 0, 0, 200);
                 }
             }
-                                  
+
             video::SColor colors[4] = {color, color, color, color};
 
             const core::rect<s32> rect(core::position2d<s32>(0,0),
@@ -869,39 +869,7 @@ void RaceGUI::drawGlobalMiniMap()
         }   // if isPlayerController
 
         draw2DImage(icon, position, source, NULL, NULL, true);
-        // TESTING ONLY, GET RID OF LATER
-        if (draw_at.getX() > m_map_width  || draw_at.getX() < 0 ||
-            draw_at.getY() > m_map_height || draw_at.getY() < 0)
-            {
-                source = core::rect<s32>(core::position2di(0, 0), m_out_of_view->getSize());
-                float rotation = atan2f((draw_at.getY() - m_map_height*0.5f),(draw_at.getX() - m_map_width*0.5f));
-                rotation = -1.0f * rotation + 0.25f * M_PI; // icons-frame_arrow.png was rotated by 45 degrees
 
-                float map_half_width = m_map_width*0.5f;
-                float map_half_height = m_map_height*0.5f;
-                float position_slope = (draw_at.getY()-map_half_height)/(draw_at.getX()-map_half_width);
-                float position_x = core::clamp(1/position_slope * (((map_half_height-0.414f*(m_minimap_player_size/2.0f))
-                                * (draw_at.getY()-map_half_height)/(abs(draw_at.getY()-map_half_height))))+map_half_width,
-                                                (float)(0.414f*(m_minimap_player_size/2.0f)),
-                                                (float)(m_map_width-0.414f*(m_minimap_player_size/2.0f)));
-                float position_y = core::clamp(position_slope * (((map_half_width-0.414f*(m_minimap_player_size/2.0f)) *
-                                    (draw_at.getX()-map_half_width)/(abs(draw_at.getX()-map_half_width))))+map_half_height,
-                                                (float)(0.414f*(m_minimap_player_size/2.0f)),
-                                                (float)(m_map_height-0.414f*(m_minimap_player_size/2.0f)));
-                position = core::rect<s32>(m_map_left+(int)(position_x-(m_minimap_player_size/2.0f)),
-                                         lower_y   -(int)(position_y+(m_minimap_player_size/2.0f)),
-                                         m_map_left+(int)(position_x+(m_minimap_player_size/2.0f)),
-                                         lower_y   -(int)(position_y-(m_minimap_player_size/2.0f)));
-                draw2DImageRotationColor(m_out_of_view, position, source, NULL, rotation, video::SColor(255, 255, 255, 255));
-                int distance = (pow((position_x-draw_at.getX()), 2)) + (pow(position_y-draw_at.getY(), 2));
-                float scaler = 1/((0.0001f*distance)+1);
-                source = core::rect<s32>(core::position2di(0, 0), icon->getSize());
-                position = core::rect<s32>(m_map_left+(int)(position_x-((scaler)*marker_half_size)),
-                                           lower_y   -(int)(position_y+((scaler)*marker_half_size)),
-                                           m_map_left+(int)(position_x+((scaler)*marker_half_size)),
-                                           lower_y   -(int)(position_y-((scaler)*marker_half_size)));
-            } // if eggs are out of the map range
-            draw2DImage(icon, position, source, NULL, NULL, true);
     }   // for i<getNumKarts
 
     // Draw the basket-ball icons on the minimap
@@ -992,7 +960,7 @@ void RaceGUI::drawEnergyMeter(int x, int y, const Kart *kart,
     // They are calculated from gauge_full.png
     // They are further than the nitrometer farther position because
     // the lines between them would otherwise cut through the outside circle.
-    
+
     const int vertices_count = 9;
 
     core::vector2df position[vertices_count];
@@ -1064,7 +1032,7 @@ void RaceGUI::drawEnergyMeter(int x, int y, const Kart *kart,
         {
             count = computeVerticesForMeter(position, threshold, vertices, vertices_count,
                                                      state, gauge_width, gauge_height, offset);
-  
+
             if(kart->isNitroHackActive())
             {
                 if(kart->getControls().getNitro() || kart->isOnMinNitroTime())
@@ -1223,7 +1191,7 @@ void RaceGUI::drawRank(const Kart *kart,
     }
 
     gui::ScalableFont* font = GUIEngine::getHighresDigitFont();
-    
+
     int font_height = font->getDimension(L"X").Height;
     font->setScale((float)meter_height / font_height * 0.4f * scale);
     std::ostringstream oss;
@@ -1504,7 +1472,7 @@ void RaceGUI::drawLap(const Kart* kart,
     World *world = World::getWorld();
 
     core::recti pos;
-    
+
     pos.UpperLeftCorner.Y = viewport.UpperLeftCorner.Y + m_font_height;
 
     // If the time display in the top right is in this viewport,
